@@ -1,0 +1,12 @@
+{
+  "name": "nov-2026-clean-test",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Clean counterpart: targeted names at versions not on the list.",
+  "dependencies": {
+    "@wppconnect-team/wppconnect": "2.4.0",
+    "@wppconnect/server": "2.10.81",
+    "@ethersphere/bee-js": "13.2.0",
+    "@dforge-core/dforge-mcp": "0.2.22"
+  }
+}

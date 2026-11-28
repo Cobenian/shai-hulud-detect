@@ -1,0 +1,3 @@
+# TEST FIXTURE. DO NOT `pip install` this file. Pins known-malicious versions as
+# inert text so the PyPI version check fires. Nothing here runs.
+agent-framework==1.26.1

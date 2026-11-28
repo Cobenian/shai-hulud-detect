@@ -1,0 +1,10 @@
+# TEST FIXTURE: inert version pins only.
+version = 3
+
+[[package]]
+name = "aron"
+version = "0.1.0"
+
+[[package]]
+name = "arones"
+version = "0.1.0"

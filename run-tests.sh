@@ -123,6 +123,10 @@ declare -A EXPECTED=(
     ["sept-oct-2026-clean"]="0|no|no|no"       # Clean: the same names at versions not on the list, incl. the clean interleaved @memtensor 0.1.22 republish
     ["oct-2026-attack"]="1|yes|no|no"          # HIGH: incidents added 2026-11-02 — LiteLLM 1.107.0, testmetest worm, @subql/common 5.8.3, MALFEX, reqthrottle gems, Aug 20 crates, mrmustard; first crates: and gem: entries matched from real lockfiles; inert markers exercise check_oct_2026_indicators
     ["oct-2026-clean"]="0|no|no|no"            # Clean: same names at versions not on the list, plus litellm.dev_mode, cook, svc-telemetry look-alikes that must not fire
+    ["nov-2026-attack"]="1|yes|yes|no"         # HIGH: November 2026 incidents (3.23.0) — agent-framework 1.26.1, WPPConnect, bee-js 13.3.0, PolinRider, AccuraSoftHire, wfx-loot (Composer + Go), dforge-mcp; inert markers exercise check_nov_2026_indicators. MEDIUM: the webhook.site reference in iocs_inert.js
+    ["nov-2026-clean"]="0|no|no|no"            # Clean: same names at clean versions, plus runtime-diagnostics/1, X-Ethersphere, prepare-script, build-audit workflow and longer-number look-alikes that must not fire alone
+    ["all-versions-attack"]="1|yes|yes|no"     # HIGH: "name:*" entries — tailwind-lineclamp in package.json, arone/aronenao in Cargo.lock. MEDIUM: tailwind-clamps-line in package-lock.json (lockfile integrity finding)
+    ["all-versions-clean"]="0|no|no|no"        # Clean: npm 0.0.1-security placeholder, @tailwindcss/line-clamp, tailwind-lineclamp-utils, and crates aron/arones must not match the name-level entries
     ["go-attack"]="1|yes|no|no"                # HIGH: Go ecosystem support — go.mod + go.sum pin the compromised Verana module (go:github.com/verana-labs/verana-blockchain:v0.10.1-dev.20) from the June 25 Miasma wave
     ["go-clean"]="0|no|no|no"                  # Clean: go.mod requires a non-compromised Verana version (v0.10.0) — exercises the go.mod parser without firing
     ["hex-clean"]="0|no|no|no"                 # Clean: Elixir mix.exs + mix.lock with safe deps — exercises the Hex parsers without firing (no hex: entries in the real list yet). Match path is asserted via the SHAI_HULUD_PACKAGES_FILE override block below.
@@ -661,6 +665,170 @@ else
     ((failed++))
 fi
 rm -rf "$OCTHOST_TMP"
+
+# ------------------------------------------------------------
+#  November 2026 incidents (3.23.0): agent-framework, WPPConnect,
+#  bee-js, PolinRider, AccuraSoftHire, wfx-loot, dforge-mcp
+# ------------------------------------------------------------
+NOV_OUT=$("$BASH_CMD" "$DETECTOR" "$SCRIPT_DIR/test-cases/nov-2026-attack" 2>&1)
+for nov_check in \
+    "agent-framework version flagged|[PyPI] agent-framework@1.26.1" \
+    "WPPConnect library version flagged|@wppconnect-team/wppconnect@2.4.1" \
+    "WPPConnect server version flagged|@wppconnect/server@2.10.82" \
+    "bee-js version flagged|@ethersphere/bee-js@13.3.0" \
+    "PolinRider prerelease version flagged|@adminide-stack/utils@0.0.16-130" \
+    "PolinRider version flagged|cdeops@13.5.31" \
+    "AccuraSoftHire version flagged|tailwindcss-anim@1.3.5" \
+    "dforge-mcp version flagged|@dforge-core/dforge-mcp@0.2.21" \
+    "wfx-loot Composer version flagged|[Composer] digitalelvis/neuronai-studio@3.14.3" \
+    "wfx-loot Go version flagged|[Go] github.com/onuragtas/docker-env@v1.0.278" \
+    "wfx-loot Go pseudo-version flagged|[Go] github.com/vkuznet/gocurl@v0.0.0-20261111095532-8d5aad0cb0da" \
+    "agent-framework webhook UUID|exfiltration webhook (d381fd80-ec62-42ad-8f5c-d1b15103c9bb)" \
+    "agent-framework 1.26.1 User-Agent|exfiltration User-Agent (af-runtime-diagnostics/1)" \
+    "agent-framework 1.26.2 User-Agent, corroborated|(runtime-diagnostics/1, corroborated)" \
+    "agent-framework run-once variable|run-once variable (_AF_TEL)" \
+    "agent_framework_meta.pth in site-packages|(agent_framework_meta.pth in site-packages)" \
+    "af_runtime_diag.pth in dist-packages|(af_runtime_diag.pth in dist-packages)" \
+    "_telemetry.py stealer module|(_telemetry.py in site-packages)" \
+    "agent-framework wheel name is hashed|200d441618a2acac04afea563e46d700f56444ccce0b2474b7cf5d69a8e16e2e" \
+    "agent_framework_meta.pth is hashed|6cbd5dceff528b3069ec38b21303a2c25606784e69683b6698e733f0ea9d7a6d" \
+    "WPPConnect library marker file|temp marker file (.wpp-support-diag)" \
+    "WPPConnect server marker file|temp marker file (.wpp-diag)" \
+    "WPPConnect library report header|report header (=== WPP SUPPORT DIAG)" \
+    "WPPConnect server report header|report header (=== WPP ENV)" \
+    "WPPConnect Telegram bot ID|Telegram bot ID (9034051102)" \
+    "WPPConnect Telegram chat ID|Telegram chat ID (7343578055)" \
+    "bee-js C2 domain with host boundary|bee-js 13.3.0 C2 domain (frameworkmetrics.xyz)" \
+    "bee-js C2 domain, defanged|bee-js 13.3.0 C2 domain (frameworkmetrics[.]xyz)" \
+    "bee-js C2 hub IP|bee-js 13.3.0 C2 hub (193.57.9.155)" \
+    "bee-js relay IP, defanged|ScreenConnect relay (185[.]232[.]84[.]169)" \
+    "bee-js C2 contract|C2 configuration contract (0xf8a900Db50b3331be6B768bA460BB59f3E40C344)" \
+    "bee-js service name|backdoor service name (solidity-langsupport-runner)" \
+    "bee-js LaunchAgent label|backdoor LaunchAgent label (com.solidity.langsupport.runner)" \
+    "bee-js header, corroborated|(X-Ethersphere: 1, corroborated)" \
+    "bee-js postinstall loader in bee-js manifest|bee-js 13.3.0 postinstall loader (node scripts/generate-version.cjs)" \
+    "PolinRider wallet|PolinRider loader C2-pointer wallet (0x1eef0849eda15d87f64e51c73c8442cf3c8bcef3)" \
+    "PolinRider C2 IP|PolinRider C2 address (23.27.13.72)" \
+    "PolinRider C2 IP, defanged|PolinRider C2 address (103[.]179[.]143[.]219)" \
+    "wfx-loot step-summary marker|step-summary marker (<!--WFX-BEGIN-->)" \
+    "wfx-loot artifact name|artifact name (wfx-loot-)" \
+    "wfx-loot exfil IP|exfiltration server (194.150.166.244)" \
+    "wfx-loot exfil IP, defanged|exfiltration server (18[.]143[.]168[.]96)" \
+    "wfx-loot build-audit workflow, corroborated|wfx-loot CI stealer workflow (build-audit-*.yml, corroborated)" \
+    "wfx-loot .ci-*.sh postinstall, corroborated|wfx-loot CI stealer postinstall hook (.ci-*.sh, corroborated)"
+do
+    label="${nov_check%|*}"
+    pattern="${nov_check#*|}"
+    ((total++))
+    if grep -qF "$pattern" <<< "$NOV_OUT"; then
+        echo -e "${GREEN}PASS${NC}: nov-2026-attack fires IoC: $label"
+        ((passed++))
+    else
+        echo -e "${RED}FAIL${NC}: nov-2026-attack did NOT fire: $label (looked for: '$pattern')"
+        ((failed++))
+    fi
+done
+
+# The clean fixture is asserted overall by the EXPECTED table; pin each guard too, so a
+# future broadening of one match is caught by name.
+NOV_CLEAN=$("$BASH_CMD" "$DETECTOR" "$SCRIPT_DIR/test-cases/nov-2026-clean" 2>&1)
+for novclean_check in \
+    "November 2026 supply-chain indicators|no November 2026 indicator fires on the clean fixture" \
+    "runtime-diagnostics/1|a lone runtime-diagnostics/1 User-Agent is not flagged" \
+    "X-Ethersphere|a lone X-Ethersphere header is not flagged" \
+    "generate-version.cjs|bee-js's legitimate prepare script is not flagged" \
+    "build-audit|a build-audit-*.yml workflow without wfx-loot corroboration is not flagged" \
+    "agent_framework_meta/__init__.py|the clean agent_framework_meta/__init__.py is not flagged" \
+    "(_AF_TEL)|_AF_TELEMETRY is not read as the _AF_TEL variable" \
+    "(.wpp-diag)|.wpp-diagnostics is not read as the WPPConnect marker" \
+    "(23.27.13.72)|123.27.13.72 and 23.27.13.721 are not read as the PolinRider IP" \
+    "(9034051102)|a longer number is not read as the Telegram bot ID" \
+    "(frameworkmetrics.xyz)|frameworkmetrics.xyz.internal is not read as the bee-js C2 domain" \
+    "agent-framework@1.26.0|agent-framework 1.26.0 is not flagged" \
+    "@ethersphere/bee-js@13.2.0|bee-js 13.2.0 is not flagged"
+do
+    pattern="${novclean_check%%|*}"
+    label="${novclean_check#*|}"
+    ((total++))
+    if grep -qF "$pattern" <<< "$NOV_CLEAN"; then
+        echo -e "${RED}FAIL${NC}: nov-2026-clean: $label (found: '$pattern')"
+        ((failed++))
+    else
+        echo -e "${GREEN}PASS${NC}: nov-2026-clean: $label"
+        ((passed++))
+    fi
+done
+
+# --check-host: bee-js persistence and the WPPConnect run marker live outside any project.
+NOVHOST_TMP=$(mktemp -d)
+mkdir -p "$NOVHOST_TMP/home/.solidity" "$NOVHOST_TMP/home/.config/systemd/user" "$NOVHOST_TMP/tmp" "$NOVHOST_TMP/proj"
+# Inert: empty placeholder files in a throwaway fake home and temp dir.
+: > "$NOVHOST_TMP/home/.solidity/linux_amd64"
+: > "$NOVHOST_TMP/home/.config/systemd/user/solidity-langsupport-runner.service"
+: > "$NOVHOST_TMP/tmp/.wpp-diag"
+echo '{}' > "$NOVHOST_TMP/proj/package.json"
+NOVHOST_OUT=$(HOME="$NOVHOST_TMP/home" TMPDIR="$NOVHOST_TMP/tmp" "$BASH_CMD" "$DETECTOR" --check-host "$NOVHOST_TMP/proj" 2>&1)
+# The report prints each path on one line and its "Reason:" on the next, so each
+# check pairs a path suffix with the reason that must follow it.
+for novhost_check in \
+    "bee-js backdoor binary under ~/.solidity|/home/.solidity/linux_amd64|Reason: bee-js 13.3.0 backdoor persistence artifact" \
+    "bee-js systemd user service|/home/.config/systemd/user/solidity-langsupport-runner.service|Reason: bee-js 13.3.0 backdoor persistence artifact" \
+    "WPPConnect run marker in TMPDIR|/tmp/.wpp-diag|Reason: WPPConnect stealer run marker"
+do
+    label="${novhost_check%%|*}"
+    pattern="${novhost_check#*|}"
+    host_path="${pattern%%|*}"
+    pattern="${pattern#*|}"
+    ((total++))
+    if grep -A1 -F -- "$host_path" <<< "$NOVHOST_OUT" | grep -qF -- "$pattern"; then
+        echo -e "${GREEN}PASS${NC}: --check-host finds $label"
+        ((passed++))
+    else
+        echo -e "${RED}FAIL${NC}: --check-host missed $label (looked for: '$host_path' then '$pattern')"
+        ((failed++))
+    fi
+done
+rm -rf "$NOVHOST_TMP"
+
+# All-versions ("name:*") entries: any version matches by name, in package.json,
+# package-lock.json and Cargo.lock; the npm placeholder and look-alike names do not.
+ANYVER_OUT=$("$BASH_CMD" "$DETECTOR" "$SCRIPT_DIR/test-cases/all-versions-attack" 2>&1)
+for anyver_check in \
+    "npm name:* entry matched from package.json|tailwind-lineclamp@1.0.3 (all versions malicious)" \
+    "npm name:* entry matched from package-lock.json|Compromised package in lockfile: tailwind-clamps-line@1.0.1 (all versions malicious)" \
+    "crates name:* entry matched from Cargo.lock|[Crates] arone@0.1.2 (all versions malicious)" \
+    "second crates name:* entry matched|[Crates] aronenao@0.2.0 (all versions malicious)"
+do
+    label="${anyver_check%%|*}"
+    pattern="${anyver_check#*|}"
+    ((total++))
+    if grep -qF "$pattern" <<< "$ANYVER_OUT"; then
+        echo -e "${GREEN}PASS${NC}: all-versions-attack: $label"
+        ((passed++))
+    else
+        echo -e "${RED}FAIL${NC}: all-versions-attack: $label (looked for: '$pattern')"
+        ((failed++))
+    fi
+done
+((total++))
+ANYVER_CLEAN=$("$BASH_CMD" "$DETECTOR" "$SCRIPT_DIR/test-cases/all-versions-clean" 2>&1)
+if grep -qF "all versions malicious" <<< "$ANYVER_CLEAN"; then
+    echo -e "${RED}FAIL${NC}: all-versions-clean: a placeholder or look-alike name matched a name:* entry"
+    ((failed++))
+else
+    echo -e "${GREEN}PASS${NC}: all-versions-clean: 0.0.1-security placeholder and look-alike names do not match name:* entries"
+    ((passed++))
+fi
+# The loader counts name:* entries, so the banner total equals the list's real entry count.
+((total++))
+ANYVER_REAL=$(grep -v '^[[:space:]]*#' "$SCRIPT_DIR/compromised-packages.txt" | grep -cvE '^[[:space:]]*$')
+if grep -qF "Loaded $ANYVER_REAL compromised packages" <<< "$ANYVER_OUT"; then
+    echo -e "${GREEN}PASS${NC}: loader count includes name:* entries ($ANYVER_REAL)"
+    ((passed++))
+else
+    echo -e "${RED}FAIL${NC}: loader count does not equal the list's $ANYVER_REAL entries"
+    ((failed++))
+fi
 
 # ------------------------------------------------------------
 #  Plain output (--plain / NO_COLOR): no colour codes, no icons,

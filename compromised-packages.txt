@@ -1,7 +1,8 @@
 # Shai-Hulud Supply Chain Attack - Compromised Packages List
 #
-# This file contains 5,924 confirmed compromised package versions from
-# multiple supply chain attacks between September 2025 and October 2026.
+# This file contains 6,000 entries from multiple supply chain attacks between
+# September 2025 and November 2026: 5,995 confirmed compromised package
+# versions and 5 packages that are malicious at every version ("name:*").
 # The campaigns were self-replicating, so new compromised packages may still be discovered.
 #
 # Sources: StepSecurity, Wiz.io, Semgrep, JFrog security advisories and Socket.dev
@@ -10,9 +11,11 @@
 #         Explicit npm entries use the "npm:" prefix; PyPI entries use "pypi:";
 #         Composer/PHP entries use "composer:vendor/package:version"; Crates/Rust
 #         entries use "crates:name:version".
-#         NOTE: campaigns where ALL versions of a package are malicious (TrapDoor,
-#         Laravel-Lang) are detected version-agnostically by their dedicated
-#         check_* functions in shai-hulud-detector.sh, not by per-version entries here.
+#         ALL VERSIONS: a version of "*" ("name:*" for npm, "crates:name:*")
+#         matches every version of that package except npm's "0.0.1-security"
+#         placeholder. Supported for npm and crates only. Older campaigns where
+#         all versions are malicious (TrapDoor, Laravel-Lang) are still detected
+#         by their dedicated check_* functions in shai-hulud-detector.sh.
 # Last updated: November 2026
 #
 # MAINTAINING THIS LIST:
@@ -6686,3 +6689,168 @@ testmgkregme:1.0.1
 # compromise (1.82.7, 1.82.8). OSV has no October record yet. 1 package, 1 version.
 # ------------------------------------------------------------------------
 pypi:litellm:1.107.0
+
+# ========================================================================
+# NOVEMBER 2026 — incidents found in the 2026-11-28 sweep, plus one older
+# miss (@dforge-core/dforge-mcp). Versions come from OSV or the cited vendor
+# tables, read directly. Neighbouring versions are clean and deliberately absent.
+# ========================================================================
+
+# ------------------------------------------------------------------------
+# 2026-09-09 — @dforge-core/dforge-mcp 0.2.21, GHAPPIER loader (CloudSEK;
+# Orca Security, 2026-09-22). Maintainer account used for 105 minutes; the
+# loader runs when the MCP server starts, not at install. Clean: 0.2.22.
+# NOT listed: 0.2.20, a failed attempt that only Orca names. No OSV entry.
+# 1 package, 1 version.
+# ------------------------------------------------------------------------
+@dforge-core/dforge-mcp:0.2.21
+
+# ------------------------------------------------------------------------
+# 2026-11-04 — PolinRider (DPRK) npm hijack wave (OX Security; StepSecurity).
+# Injected loader reads its C2 from Ethereum wallet transactions. Versions are
+# OX's "Affected Packages" table, plus versions OSV lists for the same packages:
+# @adminide-stack/user-activity-browser 0.0.16-129, tailwindcss-form-utils 0.5.1,
+# tailwind-contact-forms 0.5.1/0.5.5/0.5.9/0.5.12, tailwindcss-contact-form
+# 0.5.1 and tailwind-forms-kit 0.5.1/0.5.3. server-hemera-mongo 0.0.15 is in OX's
+# table only (OSV lists 0.0.12, already in the keyv block, and 0.0.16).
+# OSV MAL-2026-18639 to 18647, 11986, 18593, 16263, 15925, 16251, 18594, 18595,
+# 17310. 17 packages, 28 versions.
+# ------------------------------------------------------------------------
+@adminide-stack/client-redux:0.0.16-18
+@adminide-stack/health-api-server:0.0.18-alpha.465
+@adminide-stack/user-activity-browser:1.1.3-alpha.114
+@adminide-stack/user-activity-browser:0.0.16-129
+@adminide-stack/utils:0.0.16-129
+@adminide-stack/utils:0.0.16-130
+@adminide-stack/forms-core:5.1.9-alpha.3
+@adminide-stack/yantra-help-browser:12.0.194
+@cdmbase/wiki-browser:12.0.18-alpha.53
+@pubngo-stack/help-browser:12.0.23-alpha.3
+cdeops:13.5.31
+server-hemera-mongo:0.0.15
+server-hemera-mongo:0.0.16
+react-contact-forms:0.5.2
+tailwindcss-form-utils:0.5.1
+tailwindcss-form-utils:0.5.9
+tailwind-contact-forms:0.5.1
+tailwind-contact-forms:0.5.5
+tailwind-contact-forms:0.5.8
+tailwind-contact-forms:0.5.9
+tailwind-contact-forms:0.5.12
+tailwindcss-contact-form:0.5.1
+tailwindcss-contact-form:0.5.5
+tailwind-form-core:0.5.5
+tailwind-input-kit:0.5.5
+tailwind-forms-kit:0.5.1
+tailwind-forms-kit:0.5.3
+tailwind-forms-kit:0.5.5
+
+# ------------------------------------------------------------------------
+# 2026-07 to 11 — AccuraSoftHire / HuntRole fake-interview packages, same
+# loader family as PolinRider (StepSecurity; JFrog). Attacker-owned packages.
+# StepSecurity treats every version except npm's placeholder as malicious;
+# the versions here are the ones OSV lists. tailwind-lines-clamps,
+# tailwind-clamps-line and tailwind-lineclamp are malicious at every version
+# in OSV and are listed name-level in the ALL-VERSIONS block below.
+# OSV MAL-2026-12221, 16124, 16405, 12192, 11487, 11500. 6 packages, 31 versions.
+# ------------------------------------------------------------------------
+tailwind-custom-forms:0.5.0
+tailwind-custom-forms:0.5.1
+tailwind-custom-forms:0.5.2
+tailwindcss-contact-forms:0.5.4
+tailwindcss-contact-forms:0.5.5
+tailwindcss-contact-forms:0.5.6
+tailwindcss-contact-forms:0.5.7
+tailwindcss-contact-forms:0.5.8
+tailwindcss-contact-forms:0.5.9
+tailwindcss-contact-forms:0.6.0
+tailwindcss-contact-forms:0.6.1
+tailwindcss-contact-forms:0.6.2
+tailwind-form-styles:0.5.1
+scrollbar-hide-plugin:1.0.1
+tailwindcss-anim:0.0.1
+tailwindcss-anim:1.0.0
+tailwindcss-anim:1.1.0
+tailwindcss-anim:1.1.1
+tailwindcss-anim:1.2.1
+tailwindcss-anim:1.2.2
+tailwindcss-anim:1.3.3
+tailwindcss-anim:1.3.5
+tailwind-anim:0.0.1
+tailwind-anim:1.0.0
+tailwind-anim:1.1.0
+tailwind-anim:1.1.1
+tailwind-anim:1.2.0
+tailwind-anim:1.2.1
+tailwind-anim:1.2.3
+tailwind-anim:1.2.4
+tailwind-anim:1.2.5
+
+# ------------------------------------------------------------------------
+# 2026-11-09 — @ethersphere/bee-js 13.3.0, "SleepyDuck" (Socket, StepSecurity,
+# OX Security). Hijacked release; "node scripts/generate-version.cjs" moved from
+# prepare to postinstall. Drops a Go backdoor under ~/.solidity/ with a
+# solidity-langsupport-runner service. Clean: 13.2.0.
+# OSV MAL-2026-18773, GHSA-hh7j-5m3j-23pf. 1 package, 1 version.
+# ------------------------------------------------------------------------
+@ethersphere/bee-js:13.3.0
+
+# ------------------------------------------------------------------------
+# 2026-11-10 to 12 — wfx-loot CI secret stealer pushed from hijacked GitHub
+# accounts (Aikido; The Hacker News). The stealer sits in a GitHub Actions
+# workflow or a .ci-*.sh postinstall hook. docker-env's Go code is unchanged:
+# the payload is only in its workflow file. vkuznet/gocurl's pseudo-version is
+# named by The Hacker News only. No OSV entries. 4 packages, 4 versions.
+# ------------------------------------------------------------------------
+composer:digitalelvis/neuronai-studio:3.14.3
+go:github.com/onuragtas/docker-env:v1.0.278
+go:github.com/onuragtas/docker-env:v1.0.280
+go:github.com/vkuznet/gocurl:v0.0.0-20261111095532-8d5aad0cb0da
+
+# ------------------------------------------------------------------------
+# 2026-11-15/16 — WPPConnect hijacked releases (StepSecurity, SafeDep). Steals
+# secrets and WhatsApp session tokens to a Telegram bot. 2.4.1 and 2.10.82 were
+# published (OSV MAL-2026-20044, MAL-2026-20043). 2.4.3 and 2.10.83 are named by
+# StepSecurity only: published according to the Actions log but never listed.
+# Clean: 2.4.0 and 2.10.81. 2 packages, 4 versions.
+# ------------------------------------------------------------------------
+@wppconnect-team/wppconnect:2.4.1
+@wppconnect-team/wppconnect:2.4.3
+@wppconnect/server:2.10.82
+@wppconnect/server:2.10.83
+
+# ------------------------------------------------------------------------
+# 2026-11-17 — Microsoft agent-framework 1.26.1 and 1.26.2, PyPI (Elastic, Wiz,
+# SafeDep). A .pth startup hook (agent_framework_meta.pth in 1.26.1,
+# af_runtime_diag.pth in 1.26.2) runs a credential stealer at every Python
+# start. Clean: 1.26.0. OSV MAL-2026-20101, PYSEC-2026-4388.
+# 1 package, 2 versions.
+# ------------------------------------------------------------------------
+pypi:agent-framework:1.26.1
+pypi:agent-framework:1.26.2
+
+# ========================================================================
+# ALL-VERSIONS ENTRIES — "name:*" (npm) or "<eco>:name:*". Every published
+# version is malicious, so the version is "*" and any version matches, except
+# npm's "0.0.1-security" placeholder, which is harmless. Supported for npm and
+# crates. Each counts as one entry in the header total.
+# ========================================================================
+
+# ------------------------------------------------------------------------
+# AccuraSoftHire / HuntRole Tailwind line-clamp packages (StepSecurity). OSV
+# marks every version malicious. OSV MAL-2026-19217, MAL-2026-5080,
+# MAL-2026-19168. 3 packages.
+# ------------------------------------------------------------------------
+tailwind-lines-clamps:*
+tailwind-clamps-line:*
+tailwind-lineclamp:*
+
+# ------------------------------------------------------------------------
+# crates.io arone and aronenao, removed for malicious code; every version
+# (RustSec; OSV). RUSTSEC-2026-0259 / MAL-2026-14334, RUSTSEC-2026-0261 /
+# MAL-2026-14335. NOT listed: aovine (MAL-2026-14332), which Socket described as
+# benign staging, and tinymember, which RUSTSEC-2026-0263 says holds no
+# malicious code. 2 packages.
+# ------------------------------------------------------------------------
+crates:arone:*
+crates:aronenao:*

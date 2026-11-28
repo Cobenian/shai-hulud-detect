@@ -1,0 +1,19 @@
+{
+  "name": "nov-2026-attack-test",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Test fixture for the November 2026 incidents. Version pins only; nothing here installs or runs. The postinstall target does not exist in this fixture.",
+  "scripts": {
+    "postinstall": "sh .ci-a1b2c3.sh"
+  },
+  "dependencies": {
+    "@wppconnect-team/wppconnect": "2.4.1",
+    "@wppconnect/server": "2.10.82",
+    "@ethersphere/bee-js": "13.3.0",
+    "@adminide-stack/utils": "0.0.16-130",
+    "cdeops": "13.5.31",
+    "tailwind-forms-kit": "0.5.5",
+    "tailwindcss-anim": "1.3.5",
+    "@dforge-core/dforge-mcp": "0.2.21"
+  }
+}

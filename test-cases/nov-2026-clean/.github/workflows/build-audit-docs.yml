@@ -1,0 +1,2 @@
+# TEST FIXTURE: inert. Comments only, no trigger and no steps; nothing runs.
+# A build-audit-*.yml name with no wfx-loot marker or hook beside it. Must not fire.

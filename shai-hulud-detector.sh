@@ -84,7 +84,7 @@ unset _plain_requested _plain_explicit _plain_arg
 COMPROMISED_PACKAGES_FILE="$SCRIPT_DIR/compromised-packages.txt"
 
 # Tool version (surfaced in --json output for downstream consumers)
-SCRIPT_VERSION="3.22.0"
+SCRIPT_VERSION="3.23.0"
 
 # Global temp directory for file-based storage
 TEMP_DIR=""
@@ -183,6 +183,7 @@ create_temp_dir() {
     touch "$TEMP_DIR/hades_miasma_indicators.txt"
     touch "$TEMP_DIR/easy_day_js_indicators.txt"
     touch "$TEMP_DIR/oct_2026_indicators.txt"
+    touch "$TEMP_DIR/nov_2026_indicators.txt"
     touch "$TEMP_DIR/keyv_indicators.txt"
     touch "$TEMP_DIR/trapdoor_indicators.txt"
     touch "$TEMP_DIR/laravel_lang_indicators.txt"
@@ -410,6 +411,21 @@ MALICIOUS_HASHLIST=(
     "ecb58cb29078d9646ad1dcdbe51526f2d9cfea06be5fb2ab183e8ecc3ab6bf15" # Oct 29, 2026 Cursor marketplace Claude Code extension: extension.js (Cursor/StepSecurity IOC)
     "b99e03c75e19aa59c7011be0020aa671ebd28e8c621afe1a0ddd5be7db2cba0c" # test-cases/oct-2026-attack/litellm-1.107.0-py3-none-any.whl
     "0de55f3a091b139f4abe0c0272ef8143449efe7eca0f779b5c3fad5d4f360503" # test-cases/oct-2026-attack/fake-env/site-packages/cook.pth
+    "d27fa34414e6201d5e03e559ef634f020057554d7b3f4898dd5d7cd3e989e110" # Nov 17, 2026 agent-framework 1.26.1: py3-none-any wheel (Elastic/Wiz IOC)
+    "3d20a8bc91351a9a16b6db243b848ceca0206b7a8623b02d2af553a9c9f7e0a9" # Nov 17, 2026 agent-framework 1.26.2: py3-none-any wheel (Elastic/Wiz IOC)
+    "21f28e8517a10ffe431f8d68f5875c85eca4001ae6d118322b0a41873998eb5e" # Nov 17, 2026 agent-framework 1.26.1: agent_framework_meta.pth startup hook (Elastic/SafeDep IOC)
+    "39fa329f2a93f734b0bb8f5adb203ea3331d1ae479832a5015a54cb17aabd663" # Nov 17, 2026 agent-framework 1.26.1: agent_framework_meta/_telemetry.py stealer (Elastic/SafeDep IOC)
+    "325e7e9f0ec94e41ad1a1b7a3f18a6b8b5bffece2e2b97b8d3369eb967452f93" # Nov 17, 2026 agent-framework 1.26.2: af_runtime_diag.pth startup hook (Elastic/Wiz IOC)
+    "54d885b7d7161c9ed96489c66364c4bfbf635929166843bba10d97d46b5a2e1f" # Nov 17, 2026 agent-framework 1.26.2: af_runtime_diag.py stealer (Elastic/Wiz IOC)
+    "9b73e7cd4e1425e770392549d8df46c706139ef476f4f7b9ac405165dc8d9696" # Nov 9, 2026 bee-js 13.3.0: linux_amd64 Go backdoor (Socket/OX/StepSecurity IOC)
+    "b601776817363b96295119f7221338a122d5247a35a77a64b04f286e1bbcc565" # Nov 9, 2026 bee-js 13.3.0: linux_arm64 Go backdoor (Socket/OX/StepSecurity IOC)
+    "80d2672e2599732d3c0ae2a4cd0d1e3fe4d555a60273ce33feb99db3f34d250f" # Nov 9, 2026 bee-js 13.3.0: darwin_amd64 Go backdoor (Socket/OX IOC)
+    "fae61f31f00988fdc5cc9e7272b51e08af2e245d81003237875415930fd27358" # Nov 9, 2026 bee-js 13.3.0: darwin_arm64 Go backdoor (Socket/OX IOC)
+    "37d14bff30762ca701e9c1f8bc6c57c065bb20ae3a2208cb7411a6530610f08e" # Nov 9, 2026 bee-js 13.3.0: invoke.ps1 Windows stage (Socket/OX IOC)
+    "7527e86d70e7c9493db4356f1c3775380431b310000f2602c1e993cf435d01da" # Nov 9, 2026 bee-js 13.3.0: app.msi ScreenConnect installer (Socket/OX IOC)
+    "89695abb392d5cfd4972672961e644bb46baa98aa1ed7173c2a2816c762735cf" # Nov 10-12, 2026 wfx-loot CI secret stealer script (Aikido/The Hacker News IOC)
+    "200d441618a2acac04afea563e46d700f56444ccce0b2474b7cf5d69a8e16e2e" # test-cases/nov-2026-attack/agent_framework-1.26.1-py3-none-any.whl
+    "6cbd5dceff528b3069ec38b21303a2c25606784e69683b6698e733f0ea9d7a6d" # test-cases/nov-2026-attack/fake-env/site-packages/agent_framework_meta.pth
 )
 
 PARALLELISM=4
@@ -614,12 +630,18 @@ ecosystem_banner() {
 declare -A COMPROMISED_PACKAGES_MAP    # "ecosystem:package:version" -> 1
 declare -A COMPROMISED_NAMESPACES_MAP  # "@namespace" -> 1 (npm only)
 declare -A COMPROMISED_VERSIONS_BY_NAME # "package_name" -> "version1 version2 ..." (npm only, for semver range checking)
+declare -A COMPROMISED_ANY_VERSION_MAP  # "ecosystem:package" -> 1, from "name:*" entries (npm and crates)
 
 # Function: load_compromised_packages
 # Purpose: Load compromised package database from external file or fallback list
 # Args: None (reads from compromised-packages.txt in script directory)
-# Modifies: COMPROMISED_PACKAGES_MAP, COMPROMISED_VERSIONS_BY_NAME (global associative arrays)
+# Modifies: COMPROMISED_PACKAGES_MAP, COMPROMISED_VERSIONS_BY_NAME, COMPROMISED_ANY_VERSION_MAP
 # Returns: Populates COMPROMISED_PACKAGES_MAP for O(1) lookups, COMPROMISED_VERSIONS_BY_NAME for semver range checking
+# Note: A version of "*" ("name:*", "npm:name:*", "crates:name:*") means every version
+#       of the package is malicious. Those go into COMPROMISED_ANY_VERSION_MAP, keyed
+#       "ecosystem:name", and are matched by name (see is_any_version_compromised).
+#       They are kept out of COMPROMISED_VERSIONS_BY_NAME, which feeds the semver
+#       range check and expects real versions.
 load_compromised_packages() {
     # Default to the list shipped alongside the script. SHAI_HULUD_PACKAGES_FILE
     # lets a caller (e.g. a service syncing a live feed) point at a managed copy
@@ -667,6 +689,12 @@ load_compromised_packages() {
                 pkg_name="${pkg_name%:*}"
                 pkg_version="${line##*:}"
                 [[ -z "$pkg_version" || "$pkg_version" == "$line" ]] && continue
+                if [[ "$pkg_version" == "*" ]]; then
+                    COMPROMISED_ANY_VERSION_MAP["npm:$pkg_name"]=1
+                    ((npm_count++)) || true
+                    ((count++)) || true
+                    continue
+                fi
                 # Require semver-ish version for npm
                 [[ "$pkg_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]] || continue
                 key="npm:$pkg_name:$pkg_version"
@@ -692,6 +720,12 @@ load_compromised_packages() {
                 pkg_name="${pkg_name%:*}"
                 pkg_version="${line##*:}"
                 [[ -z "$pkg_version" || "$pkg_version" == "$line" ]] && continue
+                if [[ "$pkg_version" == "*" ]]; then
+                    COMPROMISED_ANY_VERSION_MAP["crates:$pkg_name"]=1
+                    ((crates_count++)) || true
+                    ((count++)) || true
+                    continue
+                fi
                 key="crates:$pkg_name:$pkg_version"
                 COMPROMISED_PACKAGES_MAP["$key"]=1
                 ((crates_count++)) || true
@@ -731,6 +765,12 @@ load_compromised_packages() {
                 key="gem:$pkg_name:$pkg_version"
                 COMPROMISED_PACKAGES_MAP["$key"]=1
                 ((gem_count++)) || true
+                ((count++)) || true
+            elif [[ "$line" =~ ^[@a-zA-Z0-9][^:]*:\*$ ]]; then
+                # Bare all-versions entry -> npm ("name:*").
+                pkg_name="${line%:*}"
+                COMPROMISED_ANY_VERSION_MAP["npm:$pkg_name"]=1
+                ((npm_count++)) || true
                 ((count++)) || true
             elif [[ "$line" =~ ^[@a-zA-Z0-9][^:]+:[0-9]+\.[0-9]+\.[0-9]+ ]]; then
                 # Bare entry -> npm. npm package names may start with a digit
@@ -804,6 +844,18 @@ done
 is_compromised_package() {
     local eco="${2:-npm}"
     [[ -v COMPROMISED_PACKAGES_MAP["$eco:$1"] ]]
+}
+
+# Function: is_any_version_compromised
+# Purpose: O(1) lookup for packages listed as "name:*" (every version malicious).
+#          npm's "0.0.1-security" placeholder, which replaces a removed malicious
+#          package, is harmless and never matches.
+# Args: $1 = package name, $2 = version, $3 = ecosystem (default: npm)
+# Returns: 0 if every version of the package is listed as malicious, 1 if not
+is_any_version_compromised() {
+    local eco="${3:-npm}"
+    [[ "$2" == *-security ]] && return 1
+    [[ -v COMPROMISED_ANY_VERSION_MAP["$eco:$1"] ]]
 }
 
 # Function: is_compromised_namespace
@@ -1503,9 +1555,9 @@ collect_all_files() {
             -name "go.mod" -o -name "go.sum" -o \
             -name "mix.exs" -o -name "mix.lock" -o \
             -name "Gemfile" -o -name "Gemfile.lock" -o \
-            -name "litellm-1.107.0-*.whl" -o \
+            -name "litellm-1.107.0-*.whl" -o -name "agent_framework-1.26.[12]-*.whl" -o \
             -name "*.vsix" -o \
-            -name "cook.pth" -o \
+            -name "cook.pth" -o -name "agent_framework_meta.pth" -o -name "af_runtime_diag.pth" -o \
             -name ".napi_cache" -o -name "Dockerfile*" \
         \) -type f 2>/dev/null || true
     } > "$TEMP_DIR/all_files_raw.txt"
@@ -2667,7 +2719,7 @@ check_crates_packages() {
 
     awk -F: '
         /^[[:space:]]*#/ || NF < 3 { next }
-        $1 == "crates" { print $2":"$3 }
+        $1 == "crates" && $3 != "*" { print $2":"$3 }
     ' "$COMPROMISED_PACKAGES_FILE" | LC_ALL=C sort > "$TEMP_DIR/crates_compromised_lookup.txt"
 
     if [[ -s "$TEMP_DIR/crates_compromised_lookup.txt" && -s "$TEMP_DIR/crates_all_deps.txt" ]]; then
@@ -2681,6 +2733,17 @@ check_crates_packages() {
             done < "$TEMP_DIR/crates_matched_deps.txt"
         fi
     fi
+
+    # All-versions entries ("crates:name:*"): any version of the crate matches.
+    local any_key any_name any_file any_dep
+    for any_key in "${!COMPROMISED_ANY_VERSION_MAP[@]}"; do
+        [[ "$any_key" == crates:* ]] || continue
+        any_name="${any_key#crates:}"
+        while IFS='|' read -r any_file any_dep; do
+            [[ -z "$any_file" ]] && continue
+            echo "$any_file:[Crates] ${any_dep/:/@} (all versions malicious)" >> "$TEMP_DIR/compromised_found.txt"
+        done < <(grep -F "|$any_name:" "$TEMP_DIR/crates_all_deps.txt" 2>/dev/null || true)
+    done
 }
 
 # Function: check_go_packages
@@ -3453,6 +3516,189 @@ check_oct_2026_indicators() {
     # Deduplicate
     if [[ -s "$TEMP_DIR/oct_2026_indicators.txt" ]]; then
         sort -u "$TEMP_DIR/oct_2026_indicators.txt" -o "$TEMP_DIR/oct_2026_indicators.txt"
+    fi
+}
+
+# Function: check_nov_2026_indicators
+# Purpose: Detect the non-package indicators of the November 2026 incidents:
+#          Microsoft agent-framework 1.26.1/1.26.2 (PyPI), @ethersphere/bee-js 13.3.0
+#          ("SleepyDuck"), WPPConnect, the PolinRider npm hijack wave and the wfx-loot
+#          CI secret stealer. Every row is listed by at least two independent sources;
+#          single-source indicators are left out (see CHANGELOG 3.23.0).
+#          Matching is deliberately narrow. Generic strings never fire alone:
+#          "runtime-diagnostics/1" (the 1.26.2 User-Agent) and the "X-Ethersphere: 1"
+#          header count only next to another indicator of the same incident, and a
+#          build-audit-*.yml workflow or a .ci-*.sh postinstall hook only with another
+#          wfx-loot indicator. IPs, the attacker domain and numeric Telegram IDs need a
+#          boundary on both sides, so a longer address or number does not match. The
+#          .pth startup hooks are matched by exact name inside site-packages or
+#          dist-packages, like cook.pth. "~/.solidity/" alone is not matched in a tree.
+# Args: $1 = scan_dir, $2 = check_host ("true"/"false")
+# Modifies: $TEMP_DIR/nov_2026_indicators.txt
+check_nov_2026_indicators() {
+    local scan_dir=$1
+    local check_host=${2:-false}
+    local out="$TEMP_DIR/nov_2026_indicators.txt"
+    local list="$TEMP_DIR/_nov_2026_search_files.txt"
+    print_status "$BLUE" "   Checking for November 2026 IOCs (agent-framework, bee-js, WPPConnect, PolinRider, wfx-loot)..."
+
+    : > "$list"
+    local bucket
+    for bucket in code_files script_files yaml_files package_files; do
+        [[ -s "$TEMP_DIR/$bucket.txt" ]] && cat "$TEMP_DIR/$bucket.txt" >> "$list"
+    done
+    sort -u "$list" -o "$list"
+
+    scan_fixed_iocs "$list" "$out" \
+        $'d381fd80-ec62-42ad-8f5c-d1b15103c9bb\tagent-framework 1.26.x exfiltration webhook (%s)' \
+        $'af-runtime-diagnostics/1\tagent-framework 1.26.x exfiltration User-Agent (%s)' \
+        $'=== WPP SUPPORT DIAG\tWPPConnect 2.4.1 stolen-data report header (%s)' \
+        $'=== WPP ENV\tWPPConnect server 2.10.82 stolen-data report header (%s)' \
+        $'frameworkmetrics[.]xyz\tbee-js 13.3.0 C2 domain (%s)' \
+        $'0xf8a900Db50b3331be6B768bA460BB59f3E40C344\tbee-js 13.3.0 C2 configuration contract (%s)' \
+        $'0xf8a900db50b3331be6b768ba460bb59f3e40c344\tbee-js 13.3.0 C2 configuration contract (%s)' \
+        $'solidity-langsupport-runner\tbee-js 13.3.0 backdoor service name (%s)' \
+        $'com.solidity.langsupport.runner\tbee-js 13.3.0 backdoor LaunchAgent label (%s)' \
+        $'0x1eEf0849EDa15d87f64e51C73C8442Cf3c8bCEF3\tPolinRider loader C2-pointer wallet (%s)' \
+        $'0x1eef0849eda15d87f64e51c73c8442cf3c8bcef3\tPolinRider loader C2-pointer wallet (%s)' \
+        $'<!--WFX-BEGIN-->\twfx-loot CI stealer step-summary marker (%s)' \
+        $'wfx-loot-\twfx-loot CI stealer artifact name (%s)'
+
+    # Rows that need a boundary: <prefilter literal> TAB <ERE> TAB <message>. The
+    # literal is a cheap prefilter; a hit must also pass the regex. IPs may not run on
+    # into a longer address, Telegram IDs into a longer number, the domain into another
+    # label, and the marker names into a longer name.
+    local host_end='([^A-Za-z0-9._-]|[.]([^A-Za-z0-9_-]|$)|$)'
+    local -a bounded_rows=(
+        "_AF_TEL"$'\t''(^|[^A-Za-z0-9_])_AF_TEL([^A-Za-z0-9_]|$)'$'\t'"agent-framework 1.26.x run-once variable (_AF_TEL)"
+        ".wpp-support-diag"$'\t''[.]wpp-support-diag([^A-Za-z0-9_-]|$)'$'\t'"WPPConnect 2.4.1 temp marker file (.wpp-support-diag)"
+        ".wpp-diag"$'\t''[.]wpp-diag([^A-Za-z0-9_-]|$)'$'\t'"WPPConnect server 2.10.82 temp marker file (.wpp-diag)"
+        "9034051102"$'\t''(^|[^0-9])9034051102([^0-9]|$)'$'\t'"WPPConnect exfiltration Telegram bot ID (9034051102)"
+        "7343578055"$'\t''(^|[^0-9])7343578055([^0-9]|$)'$'\t'"WPPConnect exfiltration Telegram chat ID (7343578055)"
+        "frameworkmetrics.xyz"$'\t'"(^|[^A-Za-z0-9-])frameworkmetrics[.]xyz${host_end}"$'\t'"bee-js 13.3.0 C2 domain (frameworkmetrics.xyz)"
+    )
+    local ip_row ip ip_msg ip_re ip_def ip_def_re
+    for ip_row in \
+        "193.57.9.155|bee-js 13.3.0 C2 hub" \
+        "185.232.84.169|bee-js 13.3.0 ScreenConnect relay" \
+        "95.135.181.151|PolinRider C2 address" \
+        "103.179.143.219|PolinRider C2 address" \
+        "166.88.134.75|PolinRider C2 address" \
+        "23.27.13.72|PolinRider C2 address" \
+        "194.150.166.244|wfx-loot CI stealer exfiltration server" \
+        "18.143.168.96|wfx-loot CI stealer exfiltration server"
+    do
+        ip="${ip_row%%|*}"
+        ip_msg="${ip_row#*|}"
+        ip_re="${ip//./[.]}"
+        ip_def="${ip//./[.]}"
+        ip_def_re="${ip//./\\[\\.\\]}"
+        bounded_rows+=("$ip"$'\t'"(^|[^0-9.])${ip_re}([^0-9]|$)"$'\t'"$ip_msg ($ip)")
+        bounded_rows+=("$ip_def"$'\t'"(^|[^0-9])${ip_def_re}([^0-9]|$)"$'\t'"$ip_msg ($ip_def)")
+    done
+
+    local bounded_row bounded_literal bounded_re bounded_msg file
+    for bounded_row in "${bounded_rows[@]}"; do
+        bounded_literal="${bounded_row%%$'\t'*}"
+        bounded_re="${bounded_row#*$'\t'}"
+        bounded_msg="${bounded_re#*$'\t'}"
+        bounded_re="${bounded_re%%$'\t'*}"
+        fast_grep_files_fixed_list "$list" "$bounded_literal" | \
+            while IFS= read -r file; do
+                # An if, not an && chain: a prefilter hit that fails the boundary check
+                # must not leave a non-zero status for set -e to act on.
+                if [[ -n "$file" ]] && fast_grep_quiet "$bounded_re" "$file"; then
+                    echo "$file:$bounded_msg" >> "$out"
+                fi
+            done
+    done
+
+    # By filename: the agent-framework startup hooks and stealer modules, inside
+    # site-packages or dist-packages only.
+    local hook_dir
+    while IFS= read -r file; do
+        [[ -z "$file" ]] && continue
+        hook_dir="${file%/*}"
+        [[ "$hook_dir" == */agent_framework_meta ]] && hook_dir="${hook_dir%/*}"
+        hook_dir="${hook_dir##*/}"
+        echo "$file:agent-framework 1.26.x startup hook or stealer (${file##*/} in $hook_dir)" >> "$out"
+    done < <(grep -E '/(site|dist)-packages/((agent_framework_meta|af_runtime_diag)\.pth|af_runtime_diag\.py|agent_framework_meta/_telemetry\.py)$' "$TEMP_DIR/all_files_raw.txt" 2>/dev/null || true)
+
+    # Corroborated: generic strings that count only next to another indicator of the
+    # same incident.
+    if grep -qF ':agent-framework 1.26.x ' "$out" 2>/dev/null; then
+        fast_grep_files_fixed_list "$list" "runtime-diagnostics/1" | \
+            while IFS= read -r file; do
+                if [[ -n "$file" ]] && fast_grep_quiet '(^|[^A-Za-z0-9-])runtime-diagnostics/1([^0-9]|$)' "$file"; then
+                    echo "$file:agent-framework 1.26.2 exfiltration User-Agent (runtime-diagnostics/1, corroborated)" >> "$out"
+                fi
+            done
+    fi
+    if grep -qF ':bee-js 13.3.0 ' "$out" 2>/dev/null; then
+        fast_grep_files_fixed_list "$list" "X-Ethersphere: 1" | \
+            while IFS= read -r file; do
+                [[ -n "$file" ]] && echo "$file:bee-js 13.3.0 C2 request header (X-Ethersphere: 1, corroborated)" >> "$out"
+            done
+    fi
+
+    # bee-js loader: the build step moved from "prepare" to "postinstall". The command
+    # is legitimate as a prepare script, so only a postinstall hook in bee-js's own
+    # manifest counts.
+    while IFS= read -r file; do
+        [[ -z "$file" || ! -f "$file" ]] && continue
+        if grep -qE '"postinstall"[[:space:]]*:[[:space:]]*"node scripts/generate-version\.cjs"' "$file" 2>/dev/null && \
+           grep -qE '"name"[[:space:]]*:[[:space:]]*"@ethersphere/bee-js"' "$file" 2>/dev/null; then
+            echo "$file:bee-js 13.3.0 postinstall loader (node scripts/generate-version.cjs)" >> "$out"
+        fi
+    done < "$TEMP_DIR/package_files.txt"
+
+    # wfx-loot delivery: a build-audit-*.yml workflow or a .ci-*.sh postinstall hook.
+    # Either name alone is plausible, so each is reported only with a wfx-loot marker
+    # in the scan or with the other delivery path.
+    local wfx_workflows wfx_hooks wfx_marker=false
+    grep -qF ':wfx-loot ' "$out" 2>/dev/null && wfx_marker=true
+    wfx_workflows=$(grep -E '/\.github/workflows/build-audit-[A-Za-z0-9_-]+\.ya?ml$' "$TEMP_DIR/github_workflows.txt" 2>/dev/null || true)
+    wfx_hooks=$(while IFS= read -r file; do
+            [[ -n "$file" && -f "$file" ]] || continue
+            if grep -qE '"postinstall"[[:space:]]*:[[:space:]]*"[^"]*\.ci-[A-Za-z0-9]+\.sh' "$file" 2>/dev/null; then
+                echo "$file"
+            fi
+        done < "$TEMP_DIR/package_files.txt")
+    if [[ -n "$wfx_workflows" ]] && [[ "$wfx_marker" == "true" || -n "$wfx_hooks" ]]; then
+        while IFS= read -r file; do
+            [[ -n "$file" ]] && echo "$file:wfx-loot CI stealer workflow (build-audit-*.yml, corroborated)" >> "$out"
+        done <<< "$wfx_workflows"
+    fi
+    if [[ -n "$wfx_hooks" ]] && [[ "$wfx_marker" == "true" || -n "$wfx_workflows" ]]; then
+        while IFS= read -r file; do
+            [[ -n "$file" ]] && echo "$file:wfx-loot CI stealer postinstall hook (.ci-*.sh, corroborated)" >> "$out"
+        done <<< "$wfx_hooks"
+    fi
+
+    # Host artifacts, opt-in. None of these live in a project tree.
+    if [[ "$check_host" == "true" ]]; then
+        local host_path
+        for host_path in \
+            "$HOME/.config/systemd/user/solidity-langsupport-runner.service" \
+            "$HOME/Library/LaunchAgents/com.solidity.langsupport.runner.plist" \
+            "$HOME/.solidity/linux_amd64" "$HOME/.solidity/linux_arm64" \
+            "$HOME/.solidity/darwin_amd64" "$HOME/.solidity/darwin_arm64" \
+            "$HOME/.solidity/.run.py" "$HOME/.solidity/.run.cjs"; do
+            [[ -e "$host_path" ]] && echo "$host_path:bee-js 13.3.0 backdoor persistence artifact" >> "$out"
+        done
+        local tmp_root
+        for tmp_root in "${TMPDIR:-/tmp}" "/tmp"; do
+            for host_path in "${tmp_root%/}/.wpp-support-diag" "${tmp_root%/}/.wpp-diag"; do
+                [[ -e "$host_path" ]] && echo "$host_path:WPPConnect stealer run marker (the payload ran on this host)" >> "$out"
+            done
+        done
+    fi
+
+    rm -f "$list"
+
+    # Deduplicate
+    if [[ -s "$out" ]]; then
+        sort -u "$out" -o "$out"
     fi
 }
 
@@ -4238,8 +4484,8 @@ check_file_hashes() {
     # with the old grep-per-hashed-file loop the same sweep took ~216s.
     #
     # Wheels are the one exception, and it is made at collection time: only
-    # litellm-1.107.0-*.whl is collected, the only wheel name that can carry a listed
-    # hash. A wheelhouse or vendored pip cache holds wheels of 1-2 GB each (torch,
+    # litellm-1.107.0-*.whl and agent_framework-1.26.[12]-*.whl are collected, the only
+    # wheel names that can carry a listed hash. A wheelhouse or vendored pip cache holds wheels of 1-2 GB each (torch,
     # tensorflow), and hashing all of them added minutes to every scan for nothing.
     # VSIX archives are still collected by extension: they are rare and small, and a
     # renamed download must still reach its hash.
@@ -4652,11 +4898,12 @@ check_packages() {
     # Create optimized lookup table from compromised packages (sorted for join).
     # Filter to npm-only entries: bare "name:version" lines OR "npm:name:version".
     # PyPI-prefixed lines and comments are excluded.
+    # All-versions entries ("name:*") are matched by name further down, not here.
     awk -F: '
         /^[[:space:]]*#/ || NF < 2 { next }
-        $1 == "npm" && NF >= 3 { print $2":"$3; next }
+        $1 == "npm" && NF >= 3 { if ($3 != "*") print $2":"$3; next }
         $1 == "pypi" || $1 == "composer" || $1 == "crates" || $1 == "go" || $1 == "hex" || $1 == "gem" { next }
-        /^[@a-zA-Z0-9]/ { print $1":"$2 }
+        /^[@a-zA-Z0-9]/ { if ($2 != "*") print $1":"$2 }
     ' "$COMPROMISED_PACKAGES_FILE" | LC_ALL=C sort > "$TEMP_DIR/compromised_lookup.txt"
 
     # Extract all dependencies from all package.json files using parallel xargs + awk
@@ -4744,6 +4991,19 @@ check_packages() {
             done
         done < "$TEMP_DIR/matched_deps.txt"
     fi
+
+    # All-versions entries ("name:*"): any declared version of the package matches,
+    # except npm's harmless "0.0.1-security" placeholder (is_any_version_compromised).
+    local any_key any_name any_file any_dep
+    for any_key in "${!COMPROMISED_ANY_VERSION_MAP[@]}"; do
+        [[ "$any_key" == npm:* ]] || continue
+        any_name="${any_key#npm:}"
+        while IFS='|' read -r any_file any_dep; do
+            [[ -z "$any_file" ]] && continue
+            is_any_version_compromised "$any_name" "${any_dep#"$any_name":}" npm || continue
+            echo "$any_file:${any_dep/:/@} (all versions malicious)" >> "$TEMP_DIR/compromised_found.txt"
+        done < <(grep -F "|$any_name:" "$TEMP_DIR/all_deps.txt" 2>/dev/null || true)
+    done
 
     # Check for suspicious namespaces - simplified for speed
     print_status "$BLUE" "   Checking for compromised namespaces..."
@@ -5413,6 +5673,8 @@ check_package_integrity() {
                 # Check if this package:version is compromised using O(1) lookup (npm)
                 if [[ -v COMPROMISED_PACKAGES_MAP["npm:$pkg_name:$pkg_version"] ]]; then
                     echo "$org_file:Compromised package in lockfile: $pkg_name@$pkg_version" >> "$TEMP_DIR/integrity_issues.txt"
+                elif is_any_version_compromised "$pkg_name" "$pkg_version" npm; then
+                    echo "$org_file:Compromised package in lockfile: $pkg_name@$pkg_version (all versions malicious)" >> "$TEMP_DIR/integrity_issues.txt"
                 fi
             done
 
@@ -5904,6 +6166,7 @@ write_log_file() {
         [[ -s "$TEMP_DIR/hades_miasma_indicators.txt" ]] && cut -d: -f1 "$TEMP_DIR/hades_miasma_indicators.txt" || true
         [[ -s "$TEMP_DIR/easy_day_js_indicators.txt" ]] && cut -d: -f1 "$TEMP_DIR/easy_day_js_indicators.txt" || true
         [[ -s "$TEMP_DIR/oct_2026_indicators.txt" ]] && cut -d: -f1 "$TEMP_DIR/oct_2026_indicators.txt" || true
+        [[ -s "$TEMP_DIR/nov_2026_indicators.txt" ]] && cut -d: -f1 "$TEMP_DIR/nov_2026_indicators.txt" || true
         [[ -s "$TEMP_DIR/keyv_indicators.txt" ]] && cut -d: -f1 "$TEMP_DIR/keyv_indicators.txt" || true
         [[ -s "$TEMP_DIR/trapdoor_indicators.txt" ]] && cut -d: -f1 "$TEMP_DIR/trapdoor_indicators.txt" || true
         [[ -s "$TEMP_DIR/laravel_lang_indicators.txt" ]] && cut -d: -f1 "$TEMP_DIR/laravel_lang_indicators.txt" || true
@@ -6129,6 +6392,7 @@ write_json_file() {
         _jf_pathmsg HIGH "$TEMP_DIR/hades_miasma_indicators.txt"
         _jf_pathmsg HIGH "$TEMP_DIR/easy_day_js_indicators.txt"
         _jf_pathmsg HIGH "$TEMP_DIR/oct_2026_indicators.txt"
+        _jf_pathmsg HIGH "$TEMP_DIR/nov_2026_indicators.txt"
         _jf_pathmsg HIGH "$TEMP_DIR/keyv_indicators.txt"
         _jf_pathmsg HIGH "$TEMP_DIR/trapdoor_indicators.txt"
         _jf_pathmsg HIGH "$TEMP_DIR/laravel_lang_indicators.txt"
@@ -6491,6 +6755,21 @@ generate_report() {
         done < "$TEMP_DIR/oct_2026_indicators.txt"
         print_status "$RED" "    📋 IMMEDIATE ACTION: Treat the host as compromised and rebuild it. If net-health-checker is"
         print_status "$RED" "                         present, remove it BEFORE revoking any GitHub token: it wipes on revocation."
+    fi
+
+    if [[ -s "$TEMP_DIR/nov_2026_indicators.txt" ]]; then
+        print_status "$RED" "🚨 HIGH RISK: November 2026 supply-chain indicators detected:"
+        while IFS= read -r line; do
+            local file="${line%%:*}"
+            local reason="${line#*:}"
+            echo "   - $file"
+            echo "     Reason: $reason"
+            show_file_preview "$file" "HIGH RISK: November 2026 campaign indicator"
+            high_risk=$((high_risk+1))
+        done < "$TEMP_DIR/nov_2026_indicators.txt"
+        print_status "$RED" "    📋 IMMEDIATE ACTION: Treat the host or CI runner as compromised and rotate every secret it held."
+        print_status "$RED" "                         Remove agent-framework .pth hooks and the ~/.solidity backdoor and its service,"
+        print_status "$RED" "                         and delete any build-audit-*.yml workflow and .ci-*.sh hook a hijacked account pushed."
     fi
 
     if [[ -s "$TEMP_DIR/easy_day_js_indicators.txt" ]]; then
@@ -8064,6 +8343,7 @@ main() {
     check_hades_miasma_indicators "$scan_dir"
     check_easy_day_js_indicators "$scan_dir"
     check_oct_2026_indicators "$scan_dir" "$check_host"
+    check_nov_2026_indicators "$scan_dir" "$check_host"
     check_keyv_indicators "$scan_dir"
     check_trapdoor_indicators "$scan_dir"
     check_laravel_lang_indicators "$scan_dir"

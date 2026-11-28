@@ -1,0 +1,11 @@
+{
+  "name": "all-versions-clean-test",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Clean counterpart: placeholder and look-alike names that must not fire.",
+  "dependencies": {
+    "tailwind-lineclamp": "0.0.1-security",
+    "@tailwindcss/line-clamp": "0.4.4",
+    "tailwind-lineclamp-utils": "1.0.3"
+  }
+}

@@ -1,0 +1,7 @@
+{
+    "name": "test/nov-2026-clean",
+    "description": "TEST FIXTURE - clean counterpart, inert version pin only.",
+    "require": {
+        "digitalelvis/neuronai-studio": "3.14.1"
+    }
+}

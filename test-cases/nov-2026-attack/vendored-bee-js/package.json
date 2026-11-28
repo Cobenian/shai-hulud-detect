@@ -1,0 +1,8 @@
+{
+  "name": "@ethersphere/bee-js",
+  "version": "13.3.0",
+  "description": "TEST FIXTURE: inert manifest. scripts/generate-version.cjs does not exist here.",
+  "scripts": {
+    "postinstall": "node scripts/generate-version.cjs"
+  }
+}

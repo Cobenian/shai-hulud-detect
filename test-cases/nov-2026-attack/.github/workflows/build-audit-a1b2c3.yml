@@ -1,0 +1,3 @@
+# TEST FIXTURE: inert. Comments only, no trigger and no steps; nothing runs.
+# Exercises the wfx-loot build-audit-*.yml workflow name, corroborated by the
+# markers in iocs_inert.js and the .ci-*.sh postinstall in package.json.
