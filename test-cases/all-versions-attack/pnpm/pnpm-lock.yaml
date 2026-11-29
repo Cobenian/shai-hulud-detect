@@ -1,0 +1,19 @@
+# TEST FIXTURE: inert version pin only.
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      tailwind-lineclamp:
+        specifier: 1.0.4
+        version: 1.0.4
+
+packages:
+
+  tailwind-lineclamp@1.0.4:
+    resolution: {integrity: sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==}
+
+snapshots:
+
+  tailwind-lineclamp@1.0.4: {}

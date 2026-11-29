@@ -715,7 +715,9 @@ for nov_check in \
     "wfx-loot exfil IP|exfiltration server (194.150.166.244)" \
     "wfx-loot exfil IP, defanged|exfiltration server (18[.]143[.]168[.]96)" \
     "wfx-loot build-audit workflow, corroborated|wfx-loot CI stealer workflow (build-audit-*.yml, corroborated)" \
-    "wfx-loot .ci-*.sh postinstall, corroborated|wfx-loot CI stealer postinstall hook (.ci-*.sh, corroborated)"
+    "wfx-loot .ci-*.sh postinstall, corroborated|wfx-loot CI stealer postinstall hook (.ci-*.sh, corroborated)" \
+    "WPPConnect 2.10.82 Docker digest in Dockerfile|WPPConnect server 2.10.82 compromised Docker image digest (sha256:56a546a38f6e" \
+    "WPPConnect 2.10.83 Docker digest in docker-compose.yml|WPPConnect server 2.10.83 compromised Docker image digest (sha256:cc01ce839afe"
 do
     label="${nov_check%|*}"
     pattern="${nov_check#*|}"
@@ -741,7 +743,9 @@ for novclean_check in \
     "agent_framework_meta/__init__.py|the clean agent_framework_meta/__init__.py is not flagged" \
     "(_AF_TEL)|_AF_TELEMETRY is not read as the _AF_TEL variable" \
     "(.wpp-diag)|.wpp-diagnostics is not read as the WPPConnect marker" \
-    "(23.27.13.72)|123.27.13.72 and 23.27.13.721 are not read as the PolinRider IP" \
+    "(23.27.13.72)|123.27.13.72, 23.27.13.721 and 23.27.13.72.5 are not read as the PolinRider IP" \
+    "(23[.]27[.]13[.]72)|the defanged run-on 23[.]27[.]13[.]72[.]5 is not read as the PolinRider IP" \
+    "Docker image digest|the known-good WPPConnect server 2.10.81 image digest is not flagged" \
     "(9034051102)|a longer number is not read as the Telegram bot ID" \
     "(frameworkmetrics.xyz)|frameworkmetrics.xyz.internal is not read as the bee-js C2 domain" \
     "agent-framework@1.26.0|agent-framework 1.26.0 is not flagged" \
@@ -790,6 +794,37 @@ do
 done
 rm -rf "$NOVHOST_TMP"
 
+# The bee-js postinstall loader is itself a bee-js indicator, so it must corroborate a
+# lone "X-Ethersphere: 1" in the same scan. Inert: a manifest whose postinstall points at
+# a script that does not exist, and a string constant.
+NOVORDER_TMP=$(mktemp -d)
+mkdir -p "$NOVORDER_TMP/vendored-bee-js"
+cat > "$NOVORDER_TMP/vendored-bee-js/package.json" <<'NOVORDER_EOF'
+{
+  "name": "@ethersphere/bee-js",
+  "description": "TEST FIXTURE: inert. scripts/generate-version.cjs does not exist.",
+  "scripts": { "postinstall": "node scripts/generate-version.cjs" }
+}
+NOVORDER_EOF
+echo 'const HEADER = "X-Ethersphere: 1"; // inert string' > "$NOVORDER_TMP/header.js"
+NOVORDER_OUT=$("$BASH_CMD" "$DETECTOR" "$NOVORDER_TMP" 2>&1)
+for novorder_check in \
+    "bee-js postinstall loader alone|bee-js 13.3.0 postinstall loader (node scripts/generate-version.cjs)" \
+    "X-Ethersphere corroborated by the loader alone|(X-Ethersphere: 1, corroborated)"
+do
+    label="${novorder_check%%|*}"
+    pattern="${novorder_check#*|}"
+    ((total++))
+    if grep -qF "$pattern" <<< "$NOVORDER_OUT"; then
+        echo -e "${GREEN}PASS${NC}: nov-2026 loader + header: $label"
+        ((passed++))
+    else
+        echo -e "${RED}FAIL${NC}: nov-2026 loader + header: $label (looked for: '$pattern')"
+        ((failed++))
+    fi
+done
+rm -rf "$NOVORDER_TMP"
+
 # All-versions ("name:*") entries: any version matches by name, in package.json,
 # package-lock.json and Cargo.lock; the npm placeholder and look-alike names do not.
 ANYVER_OUT=$("$BASH_CMD" "$DETECTOR" "$SCRIPT_DIR/test-cases/all-versions-attack" 2>&1)
@@ -803,6 +838,30 @@ do
     pattern="${anyver_check#*|}"
     ((total++))
     if grep -qF "$pattern" <<< "$ANYVER_OUT"; then
+        echo -e "${GREEN}PASS${NC}: all-versions-attack: $label"
+        ((passed++))
+    else
+        echo -e "${RED}FAIL${NC}: all-versions-attack: $label (looked for: '$pattern')"
+        ((failed++))
+    fi
+done
+# Each format sits in its own file, so a check pairs the finding with the file named on
+# the line after it ("Found in: ..."). The nested package-lock entries prove a transitive
+# copy is matched by its own name rather than by "<parent>/node_modules/<name>".
+for anyver_check in \
+    "npm name:* entry matched from yarn.lock|Compromised package in lockfile: tailwind-lines-clamps@1.0.2 (all versions malicious)|/all-versions-attack/yarn/yarn.lock" \
+    "npm name:* entry matched from pnpm-lock.yaml|Compromised package in lockfile: tailwind-lineclamp@1.0.4 (all versions malicious)|/all-versions-attack/pnpm/pnpm-lock.yaml" \
+    "npm name:* entry matched from bun.lock|Compromised package in lockfile: tailwind-clamps-line@1.0.2 (all versions malicious)|/all-versions-attack/bun/bun.lock" \
+    "crates name:* entry matched from Cargo.toml|[Crates] aronenao@0.1.0 (all versions malicious)|/all-versions-attack/cargo-manifest/Cargo.toml" \
+    "nested package-lock copy matched by name:* entry|Compromised package in lockfile: tailwind-lines-clamps@1.0.3 (all versions malicious)|/all-versions-attack/package-lock.json" \
+    "nested scoped package-lock copy matched by exact entry|Compromised package in lockfile: @ethersphere/bee-js@13.3.0|/all-versions-attack/package-lock.json"
+do
+    label="${anyver_check%%|*}"
+    pattern="${anyver_check#*|}"
+    anyver_path="${pattern##*|}"
+    pattern="${pattern%|*}"
+    ((total++))
+    if grep -A1 -F -- "$pattern" <<< "$ANYVER_OUT" | grep -qF -- "$anyver_path"; then
         echo -e "${GREEN}PASS${NC}: all-versions-attack: $label"
         ((passed++))
     else
@@ -829,6 +888,45 @@ else
     echo -e "${RED}FAIL${NC}: loader count does not equal the list's $ANYVER_REAL entries"
     ((failed++))
 fi
+
+# Loader: "npm:name:*" is an all-versions entry; "name:*" for an ecosystem that does not
+# support it (here pypi) is skipped with a warning on stderr and not counted. Uses a
+# throwaway list via SHAI_HULUD_PACKAGES_FILE; the names are placeholders.
+ANYLOAD_TMP=$(mktemp -d)
+mkdir -p "$ANYLOAD_TMP/proj"
+printf '%s\n' '# test list' 'npm:fixture-anyver-npm-pkg:*' 'pypi:fixture-anyver-pypi-pkg:*' 'pypi:fixture-exact-pypi-pkg:1.0.0' \
+    > "$ANYLOAD_TMP/list.txt"
+cat > "$ANYLOAD_TMP/proj/package.json" <<'ANYLOAD_EOF'
+{
+  "name": "anyload-test",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": { "fixture-anyver-npm-pkg": "2.0.0" }
+}
+ANYLOAD_EOF
+ANYLOAD_OUT=$(SHAI_HULUD_PACKAGES_FILE="$ANYLOAD_TMP/list.txt" "$BASH_CMD" "$DETECTOR" "$ANYLOAD_TMP/proj" 2>"$ANYLOAD_TMP/stderr.txt")
+ANYLOAD_ERR=$(cat "$ANYLOAD_TMP/stderr.txt")
+for anyload_check in \
+    "npm:name:* prefixed entry matches any version|out|fixture-anyver-npm-pkg@2.0.0 (all versions malicious)" \
+    "unsupported pypi:name:* entry warns on stderr|err|skipping \"pypi:fixture-anyver-pypi-pkg:*\"" \
+    "unsupported pypi:name:* entry is not counted|out|Loaded 2 compromised packages" \
+    "loader per-ecosystem counts exclude it|out|(npm: 1, pypi: 1,"
+do
+    label="${anyload_check%%|*}"
+    pattern="${anyload_check#*|}"
+    anyload_stream="${pattern%%|*}"
+    pattern="${pattern#*|}"
+    ((total++))
+    if { [[ "$anyload_stream" == "err" ]] && grep -qF -- "$pattern" <<< "$ANYLOAD_ERR"; } || \
+       { [[ "$anyload_stream" == "out" ]] && grep -qF -- "$pattern" <<< "$ANYLOAD_OUT"; }; then
+        echo -e "${GREEN}PASS${NC}: loader: $label"
+        ((passed++))
+    else
+        echo -e "${RED}FAIL${NC}: loader: $label (looked for: '$pattern' on std$anyload_stream)"
+        ((failed++))
+    fi
+done
+rm -rf "$ANYLOAD_TMP"
 
 # ------------------------------------------------------------
 #  Plain output (--plain / NO_COLOR): no colour codes, no icons,

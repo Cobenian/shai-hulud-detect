@@ -424,6 +424,9 @@ MALICIOUS_HASHLIST=(
     "37d14bff30762ca701e9c1f8bc6c57c065bb20ae3a2208cb7411a6530610f08e" # Nov 9, 2026 bee-js 13.3.0: invoke.ps1 Windows stage (Socket/OX IOC)
     "7527e86d70e7c9493db4356f1c3775380431b310000f2602c1e993cf435d01da" # Nov 9, 2026 bee-js 13.3.0: app.msi ScreenConnect installer (Socket/OX IOC)
     "89695abb392d5cfd4972672961e644bb46baa98aa1ed7173c2a2816c762735cf" # Nov 10-12, 2026 wfx-loot CI secret stealer script (Aikido/The Hacker News IOC)
+    "ee2f762e9ed3fd89f106e0b80c2e923bf1aed9a280277d3d998a5902c4d9ec0f" # Nov 9, 2026 bee-js 13.3.0: scripts/generate-version.cjs postinstall loader (OSV MAL-2026-18773/Socket IOC)
+    "06158b832fb2aeb5482202c944bc8f23d59f5cf35c0dc66e926c2e395e5673a0" # Nov 15-16, 2026 WPPConnect @wppconnect-team/wppconnect 2.4.1: dist/utils/diagnostics.js stealer (OSV MAL-2026-20044/Corgea IOC)
+    "a8fd315c910cf0d0e84e7a642c0fd70b8e4ca20673ba0cba1f8b69392c944f2d" # Nov 15-16, 2026 WPPConnect @wppconnect/server 2.10.82: dist/util/diagnostics.js stealer (OSV MAL-2026-20043/Corgea IOC)
     "200d441618a2acac04afea563e46d700f56444ccce0b2474b7cf5d69a8e16e2e" # test-cases/nov-2026-attack/agent_framework-1.26.1-py3-none-any.whl
     "6cbd5dceff528b3069ec38b21303a2c25606784e69683b6698e733f0ea9d7a6d" # test-cases/nov-2026-attack/fake-env/site-packages/agent_framework_meta.pth
 )
@@ -638,10 +641,22 @@ declare -A COMPROMISED_ANY_VERSION_MAP  # "ecosystem:package" -> 1, from "name:*
 # Modifies: COMPROMISED_PACKAGES_MAP, COMPROMISED_VERSIONS_BY_NAME, COMPROMISED_ANY_VERSION_MAP
 # Returns: Populates COMPROMISED_PACKAGES_MAP for O(1) lookups, COMPROMISED_VERSIONS_BY_NAME for semver range checking
 # Note: A version of "*" ("name:*", "npm:name:*", "crates:name:*") means every version
-#       of the package is malicious. Those go into COMPROMISED_ANY_VERSION_MAP, keyed
+#       of the package is malicious. Other ecosystems do not support "*"; such lines
+#       are skipped with a warning on stderr and not counted. Those go into COMPROMISED_ANY_VERSION_MAP, keyed
 #       "ecosystem:name", and are matched by name (see is_any_version_compromised).
 #       They are kept out of COMPROMISED_VERSIONS_BY_NAME, which feeds the semver
 #       range check and expects real versions.
+# Function: warn_unsupported_any_version
+# Purpose: Report an all-versions entry ("name:*") for an ecosystem that does not
+#          support one. Only npm and crates entries are matched by name; for pypi,
+#          composer, go, hex and gem a "*" version would be counted but never match,
+#          so the line is skipped and the user told why, on stderr.
+# Args: $1 = the list line, $2 = the list file
+warn_unsupported_any_version() {
+    printf 'Warning: skipping "%s" in %s: all-versions entries ("name:*") are supported only for npm and crates\n' \
+        "$1" "$2" >&2
+}
+
 load_compromised_packages() {
     # Default to the list shipped alongside the script. SHAI_HULUD_PACKAGES_FILE
     # lets a caller (e.g. a service syncing a live feed) point at a managed copy
@@ -679,6 +694,10 @@ load_compromised_packages() {
                 pkg_version="${line##*:}"
                 # Validate version shape (PyPI versions vary widely; accept any non-empty)
                 [[ -z "$pkg_version" || "$pkg_version" == "$line" ]] && continue
+                if [[ "$pkg_version" == "*" ]]; then
+                    warn_unsupported_any_version "$line" "$packages_file"
+                    continue
+                fi
                 key="pypi:$pkg_name:$pkg_version"
                 COMPROMISED_PACKAGES_MAP["$key"]=1
                 ((pypi_count++)) || true
@@ -709,6 +728,10 @@ load_compromised_packages() {
                 pkg_name="${pkg_name%:*}"
                 pkg_version="${line##*:}"
                 [[ -z "$pkg_version" || "$pkg_version" == "$line" ]] && continue
+                if [[ "$pkg_version" == "*" ]]; then
+                    warn_unsupported_any_version "$line" "$packages_file"
+                    continue
+                fi
                 key="composer:$pkg_name:$pkg_version"
                 COMPROMISED_PACKAGES_MAP["$key"]=1
                 ((composer_count++)) || true
@@ -740,6 +763,10 @@ load_compromised_packages() {
                 pkg_name="${pkg_name%:*}"
                 pkg_version="${line##*:}"
                 [[ -z "$pkg_version" || "$pkg_version" == "$line" ]] && continue
+                if [[ "$pkg_version" == "*" ]]; then
+                    warn_unsupported_any_version "$line" "$packages_file"
+                    continue
+                fi
                 key="go:$pkg_name:$pkg_version"
                 COMPROMISED_PACKAGES_MAP["$key"]=1
                 ((go_count++)) || true
@@ -751,6 +778,10 @@ load_compromised_packages() {
                 pkg_name="${pkg_name%:*}"
                 pkg_version="${line##*:}"
                 [[ -z "$pkg_version" || "$pkg_version" == "$line" ]] && continue
+                if [[ "$pkg_version" == "*" ]]; then
+                    warn_unsupported_any_version "$line" "$packages_file"
+                    continue
+                fi
                 key="hex:$pkg_name:$pkg_version"
                 COMPROMISED_PACKAGES_MAP["$key"]=1
                 ((hex_count++)) || true
@@ -762,6 +793,10 @@ load_compromised_packages() {
                 pkg_name="${pkg_name%:*}"
                 pkg_version="${line##*:}"
                 [[ -z "$pkg_version" || "$pkg_version" == "$line" ]] && continue
+                if [[ "$pkg_version" == "*" ]]; then
+                    warn_unsupported_any_version "$line" "$packages_file"
+                    continue
+                fi
                 key="gem:$pkg_name:$pkg_version"
                 COMPROMISED_PACKAGES_MAP["$key"]=1
                 ((gem_count++)) || true
@@ -1377,6 +1412,42 @@ fast_grep_any_fixed() {
     esac
     rm -f "$patfile"
     [[ -n "$hit" ]]
+}
+
+# Function: fast_grep_files_any_fixed_list
+# Purpose: Like fast_grep_any_fixed, but print EVERY file that contains at least one
+#          of the literals instead of stopping at a yes/no. One grep pass with -f
+#          replaces one pass per literal; callers then check each literal only
+#          against the (normally empty) candidate set.
+# Args: $1 = path list file; $2.. = fixed literals
+# Output: matching absolute paths on stdout
+fast_grep_files_any_fixed_list() {
+    local list="$1"; shift
+    [[ -s "$list" ]] || return 0
+    (( $# > 0 )) || return 0
+
+    local patfile="$TEMP_DIR/_fgrep_any_list_patterns.$$.txt"
+    printf '%s\n' "$@" > "$patfile"
+
+    case "$GREP_TOOL" in
+        git-grep)
+            local cache outside matched
+            cache="$(grep_cached_pathspecs "$list")"
+            outside="${cache%.nul}.outside"
+            matched=$(xargs -0 git -C "${GREP_BASE:-.}" grep -l --no-index -F -f "$patfile" -- < "$cache" 2>/dev/null) || true
+            grep_paths_from_base "$matched"
+            if [[ -s "$outside" ]]; then
+                tr '\n' '\0' < "$outside" | xargs -0 grep -lF -f "$patfile" 2>/dev/null || true
+            fi
+            ;;
+        ripgrep)
+            tr '\n' '\0' < "$list" | xargs -0 rg -l --no-messages --fixed-strings -f "$patfile" 2>/dev/null || true
+            ;;
+        grep)
+            tr '\n' '\0' < "$list" | xargs -0 grep -lF -f "$patfile" 2>/dev/null || true
+            ;;
+    esac
+    rm -f "$patfile"
 }
 
 # Function: scan_fixed_iocs
@@ -3547,6 +3618,8 @@ check_nov_2026_indicators() {
     for bucket in code_files script_files yaml_files package_files; do
         [[ -s "$TEMP_DIR/$bucket.txt" ]] && cat "$TEMP_DIR/$bucket.txt" >> "$list"
     done
+    # Dockerfiles carry image digests, as in check_oct_2026_indicators.
+    grep -E '/Dockerfile[^/]*$' "$TEMP_DIR/all_files_raw.txt" >> "$list" 2>/dev/null || true
     sort -u "$list" -o "$list"
 
     scan_fixed_iocs "$list" "$out" \
@@ -3562,7 +3635,9 @@ check_nov_2026_indicators() {
         $'0x1eEf0849EDa15d87f64e51C73C8442Cf3c8bCEF3\tPolinRider loader C2-pointer wallet (%s)' \
         $'0x1eef0849eda15d87f64e51c73c8442cf3c8bcef3\tPolinRider loader C2-pointer wallet (%s)' \
         $'<!--WFX-BEGIN-->\twfx-loot CI stealer step-summary marker (%s)' \
-        $'wfx-loot-\twfx-loot CI stealer artifact name (%s)'
+        $'wfx-loot-\twfx-loot CI stealer artifact name (%s)' \
+        $'sha256:56a546a38f6e59509f627168c8d67f9c87fd487babf3ad91f375fe99a235c4c7\tWPPConnect server 2.10.82 compromised Docker image digest (%s)' \
+        $'sha256:cc01ce839afeaf865cfeff2e020288f721c46941e14a4e42b0f88e554c7f6aeb\tWPPConnect server 2.10.83 compromised Docker image digest (%s)'
 
     # Rows that need a boundary: <prefilter literal> TAB <ERE> TAB <message>. The
     # literal is a cheap prefilter; a hit must also pass the regex. IPs may not run on
@@ -3577,6 +3652,11 @@ check_nov_2026_indicators() {
         "7343578055"$'\t''(^|[^0-9])7343578055([^0-9]|$)'$'\t'"WPPConnect exfiltration Telegram chat ID (7343578055)"
         "frameworkmetrics.xyz"$'\t'"(^|[^A-Za-z0-9-])frameworkmetrics[.]xyz${host_end}"$'\t'"bee-js 13.3.0 C2 domain (frameworkmetrics.xyz)"
     )
+    # Defanged addresses ("23[.]27[.]13[.]72") get the same boundaries: no digit
+    # or "[.]" run-on before, and no digit or "[.]<digit>" run-on after. "\[" inside
+    # a bracket expression keeps the class valid for ripgrep's parser too.
+    local def_start='(^|[^]0-9]|(^|[^.])\]|(^|[^\[])[.]\])'
+    local def_end='([^0-9\[]|\[([^.]|$)|\[[.]([^]]|$)|\[[.]\]([^0-9]|$)|$)'
     local ip_row ip ip_msg ip_re ip_def ip_def_re
     for ip_row in \
         "193.57.9.155|bee-js 13.3.0 C2 hub" \
@@ -3593,25 +3673,42 @@ check_nov_2026_indicators() {
         ip_re="${ip//./[.]}"
         ip_def="${ip//./[.]}"
         ip_def_re="${ip//./\\[\\.\\]}"
-        bounded_rows+=("$ip"$'\t'"(^|[^0-9.])${ip_re}([^0-9]|$)"$'\t'"$ip_msg ($ip)")
-        bounded_rows+=("$ip_def"$'\t'"(^|[^0-9])${ip_def_re}([^0-9]|$)"$'\t'"$ip_msg ($ip_def)")
+        # The address may be followed by a dot only when no digit comes next
+        # (end of a sentence), so "23.27.13.72.5" is not 23.27.13.72. The defanged
+        # form gets the same tail with "[.]" in place of the dot.
+        bounded_rows+=("$ip"$'\t'"(^|[^0-9.])${ip_re}([^0-9.]|[.]([^0-9]|$)|$)"$'\t'"$ip_msg ($ip)")
+        bounded_rows+=("$ip_def"$'\t'"${def_start}${ip_def_re}${def_end}"$'\t'"$ip_msg ($ip_def)")
     done
 
+    # One union pass over every prefilter literal finds the candidate files; each
+    # row's literal and boundary regex are then checked only against those, instead
+    # of one full-tree pass per row (22 of them). Findings are the same: a file is
+    # reported for a row exactly when it contains the row's literal and passes its
+    # boundary check, as before.
     local bounded_row bounded_literal bounded_re bounded_msg file
+    local -a bounded_literals=()
     for bounded_row in "${bounded_rows[@]}"; do
-        bounded_literal="${bounded_row%%$'\t'*}"
-        bounded_re="${bounded_row#*$'\t'}"
-        bounded_msg="${bounded_re#*$'\t'}"
-        bounded_re="${bounded_re%%$'\t'*}"
-        fast_grep_files_fixed_list "$list" "$bounded_literal" | \
-            while IFS= read -r file; do
-                # An if, not an && chain: a prefilter hit that fails the boundary check
-                # must not leave a non-zero status for set -e to act on.
-                if [[ -n "$file" ]] && fast_grep_quiet "$bounded_re" "$file"; then
+        bounded_literals+=("${bounded_row%%$'\t'*}")
+    done
+    local bounded_candidates
+    bounded_candidates=$(fast_grep_files_any_fixed_list "$list" "${bounded_literals[@]}" | sort -u)
+    if [[ -n "$bounded_candidates" ]]; then
+        while IFS= read -r file; do
+            [[ -n "$file" && -f "$file" ]] || continue
+            for bounded_row in "${bounded_rows[@]}"; do
+                bounded_literal="${bounded_row%%$'\t'*}"
+                bounded_re="${bounded_row#*$'\t'}"
+                bounded_msg="${bounded_re#*$'\t'}"
+                bounded_re="${bounded_re%%$'\t'*}"
+                # An if, not an && chain: a prefilter hit that fails the boundary
+                # check must not leave a non-zero status for set -e to act on.
+                if grep -qF -- "$bounded_literal" "$file" 2>/dev/null && \
+                   fast_grep_quiet "$bounded_re" "$file"; then
                     echo "$file:$bounded_msg" >> "$out"
                 fi
             done
-    done
+        done <<< "$bounded_candidates"
+    fi
 
     # By filename: the agent-framework startup hooks and stealer modules, inside
     # site-packages or dist-packages only.
@@ -3623,6 +3720,20 @@ check_nov_2026_indicators() {
         hook_dir="${hook_dir##*/}"
         echo "$file:agent-framework 1.26.x startup hook or stealer (${file##*/} in $hook_dir)" >> "$out"
     done < <(grep -E '/(site|dist)-packages/((agent_framework_meta|af_runtime_diag)\.pth|af_runtime_diag\.py|agent_framework_meta/_telemetry\.py)$' "$TEMP_DIR/all_files_raw.txt" 2>/dev/null || true)
+
+    # bee-js loader: the build step moved from "prepare" to "postinstall". The command
+    # is legitimate as a prepare script, so only a postinstall hook in bee-js's own
+    # manifest counts. This runs BEFORE the corroboration block below, because a
+    # loader hit is itself a bee-js indicator that can corroborate "X-Ethersphere: 1".
+    # A fixed-string pass picks the manifests that mention the script at all, so the
+    # per-file regex runs on a handful of files rather than every package.json.
+    while IFS= read -r file; do
+        [[ -z "$file" || ! -f "$file" ]] && continue
+        if grep -qE '"postinstall"[[:space:]]*:[[:space:]]*"node scripts/generate-version\.cjs"' "$file" 2>/dev/null && \
+           grep -qE '"name"[[:space:]]*:[[:space:]]*"@ethersphere/bee-js"' "$file" 2>/dev/null; then
+            echo "$file:bee-js 13.3.0 postinstall loader (node scripts/generate-version.cjs)" >> "$out"
+        fi
+    done < <(fast_grep_files_fixed_list "$TEMP_DIR/package_files.txt" "generate-version.cjs")
 
     # Corroborated: generic strings that count only next to another indicator of the
     # same incident.
@@ -3641,17 +3752,6 @@ check_nov_2026_indicators() {
             done
     fi
 
-    # bee-js loader: the build step moved from "prepare" to "postinstall". The command
-    # is legitimate as a prepare script, so only a postinstall hook in bee-js's own
-    # manifest counts.
-    while IFS= read -r file; do
-        [[ -z "$file" || ! -f "$file" ]] && continue
-        if grep -qE '"postinstall"[[:space:]]*:[[:space:]]*"node scripts/generate-version\.cjs"' "$file" 2>/dev/null && \
-           grep -qE '"name"[[:space:]]*:[[:space:]]*"@ethersphere/bee-js"' "$file" 2>/dev/null; then
-            echo "$file:bee-js 13.3.0 postinstall loader (node scripts/generate-version.cjs)" >> "$out"
-        fi
-    done < "$TEMP_DIR/package_files.txt"
-
     # wfx-loot delivery: a build-audit-*.yml workflow or a .ci-*.sh postinstall hook.
     # Either name alone is plausible, so each is reported only with a wfx-loot marker
     # in the scan or with the other delivery path.
@@ -3663,7 +3763,7 @@ check_nov_2026_indicators() {
             if grep -qE '"postinstall"[[:space:]]*:[[:space:]]*"[^"]*\.ci-[A-Za-z0-9]+\.sh' "$file" 2>/dev/null; then
                 echo "$file"
             fi
-        done < "$TEMP_DIR/package_files.txt")
+        done < <(fast_grep_files_fixed_list "$TEMP_DIR/package_files.txt" ".ci-"))
     if [[ -n "$wfx_workflows" ]] && [[ "$wfx_marker" == "true" || -n "$wfx_hooks" ]]; then
         while IFS= read -r file; do
             [[ -n "$file" ]] && echo "$file:wfx-loot CI stealer workflow (build-audit-*.yml, corroborated)" >> "$out"
@@ -5637,9 +5737,12 @@ check_package_integrity() {
             awk '
                 # Match "node_modules/package-name": { pattern
                 /^[[:space:]]*"node_modules\/[^"]+":/ {
-                    # Extract package name
-                    gsub(/.*"node_modules\//, "")
-                    gsub(/".*/, "")
+                    # Extract package name: the part after the LAST "node_modules/",
+                    # so a nested copy ("node_modules/a/node_modules/@s/x") yields
+                    # "@s/x" rather than "a/node_modules/@s/x".
+                    sub(/^[[:space:]]*"/, "")
+                    sub(/".*/, "")
+                    gsub(/.*node_modules\//, "")
                     current_pkg = $0
                     in_block = 1
                     next

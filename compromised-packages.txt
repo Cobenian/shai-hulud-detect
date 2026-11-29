@@ -6812,6 +6812,8 @@ go:github.com/vkuznet/gocurl:v0.0.0-20261111095532-8d5aad0cb0da
 # secrets and WhatsApp session tokens to a Telegram bot. 2.4.1 and 2.10.82 were
 # published (OSV MAL-2026-20044, MAL-2026-20043). 2.4.3 and 2.10.83 are named by
 # StepSecurity only: published according to the Actions log but never listed.
+# Corgea says they never reached npm (only the 2.10.83 Docker tag was infected);
+# kept because an unlisted copy cannot be ruled out and a stale entry is harmless.
 # Clean: 2.4.0 and 2.10.81. 2 packages, 4 versions.
 # ------------------------------------------------------------------------
 @wppconnect-team/wppconnect:2.4.1

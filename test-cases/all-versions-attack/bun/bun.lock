@@ -1,0 +1,14 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "all-versions-bun-test",
+      "dependencies": {
+        "tailwind-clamps-line": "1.0.2",
+      },
+    },
+  },
+  "packages": {
+    "tailwind-clamps-line": ["tailwind-clamps-line@1.0.2", "", {}, "sha512-AAAA"],
+  }
+}

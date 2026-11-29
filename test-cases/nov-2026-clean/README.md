@@ -9,8 +9,9 @@ list (agent-framework 1.26.0, WPPConnect 2.4.0 / 2.10.81, bee-js 13.2.0, dforge-
 - `node scripts/generate-version.cjs` as bee-js's legitimate `prepare` script.
 - A `build-audit-docs.yml` workflow with no wfx-loot marker or hook beside it.
 - `agent_framework_meta/__init__.py`, a file the clean 1.26.0 wheel also ships.
+- The known-good WPPConnect server 2.10.81 image digest in `Dockerfile`.
 - Addresses and numbers that contain an indicator but are longer (`123.27.13.72`,
-  `90340511021`), names that extend one (`_AF_TELEMETRY`, `.wpp-diagnostics`) and an
+  `23.27.13.72.5`, its defanged form, `90340511021`), names that extend one (`_AF_TELEMETRY`, `.wpp-diagnostics`) and an
   internal host that starts with the attacker domain.
 
 Version pins, strings and one-line placeholders only. Nothing here runs.

@@ -3,7 +3,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Shell](https://img.shields.io/badge/shell-Bash%205.0%2B-blue)](#requirements)
 [![Status](https://img.shields.io/badge/status-Active-success)](../../)
-[![Tests](https://img.shields.io/badge/tests-416%20passing-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/tests-432%20passing-brightgreen)](#testing)
 [![Packages](https://img.shields.io/badge/compromised%20packages-6%2C000-red)](compromised-packages.txt)
 [![Type](https://img.shields.io/badge/type-Security%20Tool-red)](#what-it-catches)
 [![Contributions](https://img.shields.io/badge/contributions-Welcome-orange)](#contributing)
@@ -79,9 +79,9 @@ The detector looks for two kinds of evidence on disk:
 | Older misses, added 2026-11-02 | 2026-07 to 10 | `mrmustard@0.7.4` (PyPI, July 23); `arrayref@0.3.10`, `internment@0.8.7`, `append-only-vec@0.1.9`, `proc-macro1`, `proc-macro-en` (crates.io, Aug 20, first per-version `crates:` entries); MALFEX, 11 attacker-owned npm packages / 26 versions (`function-flag`, `function-color`, …) |
 | `@dforge-core/dforge-mcp` (GHAPPIER) | 2026-09-09 | `@dforge-core/dforge-mcp@0.2.21`: maintainer account hijacked for 105 minutes; the loader starts with the MCP server, not at install. Missed by earlier sweeps |
 | PolinRider (DPRK) + AccuraSoftHire / HuntRole | 2026-11-04 | 17 hijacked npm packages / 28 versions (`@adminide-stack/*`, `cdeops`, `server-hemera-mongo`, Tailwind form packages) plus 6 attacker-owned fake-interview packages / 31 versions and 3 Tailwind line-clamp packages listed at every version. C2 read from Ethereum wallet transactions; the pointer wallet and four C2 IPs are matched |
-| `@ethersphere/bee-js` "SleepyDuck" | 2026-11-09 | `@ethersphere/bee-js@13.3.0`: build step moved to `postinstall`, drops a Go backdoor in `~/.solidity/` with a `solidity-langsupport-runner` service. C2 `frameworkmetrics[.]xyz`, two IPs and the config contract matched; `--check-host` finds the persistence |
+| `@ethersphere/bee-js` "SleepyDuck" | 2026-11-09 | `@ethersphere/bee-js@13.3.0`: build step moved to `postinstall`, drops a Go backdoor in `~/.solidity/` with a `solidity-langsupport-runner` service. C2 `frameworkmetrics[.]xyz`, two IPs, the config contract and the `generate-version.cjs` loader hash matched; `--check-host` finds the persistence |
 | wfx-loot CI secret stealer | 2026-11-10 | Hijacked GitHub accounts pushed a CI stealer to thousands of repositories. `composer:digitalelvis/neuronai-studio@3.14.3` and three Go module versions; the `<!--WFX-BEGIN-->` and `wfx-loot-` markers, exfil IPs and stealer hash are matched, and `build-audit-*.yml` / `.ci-*.sh` only with corroboration |
-| WPPConnect | 2026-11-15 | `@wppconnect-team/wppconnect@2.4.1` and `@wppconnect/server@2.10.82` (plus the unlisted 2.4.3 / 2.10.83) steal secrets and WhatsApp sessions to a Telegram bot; report headers, temp markers and Telegram IDs matched |
+| WPPConnect | 2026-11-15 | `@wppconnect-team/wppconnect@2.4.1` and `@wppconnect/server@2.10.82` (plus the unlisted 2.4.3 / 2.10.83) steal secrets and WhatsApp sessions to a Telegram bot; report headers, temp markers, Telegram IDs, both `diagnostics.js` hashes and the 2.10.82 / 2.10.83 Docker image digests matched |
 | Microsoft `agent-framework` (PyPI) | 2026-11-17 | `agent-framework==1.26.1` / `1.26.2`: a `.pth` hook (`agent_framework_meta.pth`, `af_runtime_diag.pth`) runs a credential stealer at **every Python start**. Wheels, hooks and stealers hashed; webhook UUID, User-Agents and `_AF_TEL` matched |
 | Rust crates `arone`, `aronenao` | 2026-08 | Removed from crates.io for malicious code at every version; listed as `crates:<name>:*` |
 
@@ -272,7 +272,7 @@ To add new packages from a fresh advisory: append entries in that format, run `.
 ## Testing
 
 ```bash
-./run-tests.sh                          # full suite, 416 checks
+./run-tests.sh                          # full suite, 432 checks
 ./shai-hulud-detector.sh test-cases/<fixture-name>   # run one fixture manually
 ```
 
