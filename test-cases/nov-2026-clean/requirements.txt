@@ -1,0 +1,2 @@
+# Clean counterpart. 1.26.0 is the last clean release.
+agent-framework==1.26.0

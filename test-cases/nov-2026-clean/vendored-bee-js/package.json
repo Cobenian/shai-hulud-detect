@@ -1,0 +1,8 @@
+{
+  "name": "@ethersphere/bee-js",
+  "version": "13.2.0",
+  "description": "TEST FIXTURE: inert manifest. The build step as a prepare script is legitimate.",
+  "scripts": {
+    "prepare": "node scripts/generate-version.cjs"
+  }
+}

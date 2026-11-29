@@ -5,6 +5,55 @@ All notable changes to the Shai-Hulud NPM Supply Chain Attack Detector will be d
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.23.0] - 2026-11-28
+
+### Added
+- **76 package-list entries for the November 2026 incidents, plus one older miss.** Each version comes from OSV or a vendor table read directly, cited in its `compromised-packages.txt` block. The list goes from 5,924 to **6,000** entries.
+  - **Microsoft `agent-framework` 1.26.1 and 1.26.2** (2026-11-17, PyPI, 2 versions): a `.pth` startup hook runs a credential stealer at every Python start. Elastic, Wiz and SafeDep. OSV MAL-2026-20101, PYSEC-2026-4388.
+  - **WPPConnect** (2026-11-15/16, 2 packages, 4 versions): `@wppconnect-team/wppconnect@2.4.1` and `@wppconnect/server@2.10.82` (OSV MAL-2026-20044, MAL-2026-20043). 2.4.3 and 2.10.83 are named by StepSecurity only: its Actions log shows them published, though npm never listed them. Corgea says neither reached npm and only the 2.10.83 Docker tag was infected. They are kept, since an unlisted copy cannot be ruled out and an entry for a version that never shipped cannot cause a false positive, and the conflict is noted in the block comment.
+  - **`@ethersphere/bee-js@13.3.0` "SleepyDuck"** (2026-11-09): Socket, StepSecurity, OX Security. OSV MAL-2026-18773.
+  - **PolinRider (DPRK) npm hijack wave** (2026-11-04, 17 packages, 28 versions): OX Security's table plus the versions OSV lists for the same packages. `server-hemera-mongo@0.0.15` is in OX's table only.
+  - **AccuraSoftHire / HuntRole fake-interview packages** (6 packages, 31 versions): the same loader family (StepSecurity, JFrog), versions from OSV.
+  - **wfx-loot CI secret stealer** (2026-11-10 to 12): `composer:digitalelvis/neuronai-studio:3.14.3` and `go:github.com/onuragtas/docker-env` v1.0.278/v1.0.280 (Aikido, The Hacker News), and `go:github.com/vkuznet/gocurl` pseudo-version `v0.0.0-20261111095532-8d5aad0cb0da` (The Hacker News only).
+  - **`@dforge-core/dforge-mcp@0.2.21`** (2026-09-09, GHAPPIER loader): CloudSEK's report does name the version, and Orca confirms it, so the 3.21.0 note that kept it out no longer holds.
+  - **Five packages that are malicious at every version**: npm `tailwind-lines-clamps`, `tailwind-clamps-line`, `tailwind-lineclamp` (OSV MAL-2026-19217, 5080, 19168) and crates `arone`, `aronenao` (RUSTSEC-2026-0259/0261, MAL-2026-14334/14335).
+- **All-versions entries: `name:*`.** Before this release, the list could only hold exact versions. Packages malicious at every version needed a hard-coded name list in a `check_*` function, as for TrapDoor. A version of `*` (`name:*` or `npm:name:*` for npm, `crates:name:*` for Crates) now means every version.
+  - The loader keeps these entries in their own map, `COMPROMISED_ANY_VERSION_MAP`, keyed `ecosystem:name`, and counts each one as an entry, so the banner total still equals the list's line count. They stay out of the semver-range data, which expects real versions.
+  - They are matched by name in `package.json` dependencies and identity, in npm lockfiles (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`), and in `Cargo.toml` / `Cargo.lock`. Each finding says "(all versions malicious)".
+  - npm's `0.0.1-security` placeholder, which replaces a removed malicious package, never matches.
+  - Other ecosystems (`pypi:`, `composer:`, `go:`, `hex:`, `gem:`) do not support `*`. Such a line is skipped with a warning on stderr and not counted, rather than counted and never matched.
+  - Names are compared exactly, so `tailwind-lineclamp-utils` or the crate `arones` does not match.
+- **`check_nov_2026_indicators`.** Every row is listed by at least two independent sources:
+  - agent-framework: webhook UUID `d381fd80-ec62-42ad-8f5c-d1b15103c9bb`, User-Agent `af-runtime-diagnostics/1`, run-once variable `_AF_TEL`, and `agent_framework_meta.pth`, `af_runtime_diag.pth`, `af_runtime_diag.py` and `agent_framework_meta/_telemetry.py` inside `site-packages` or `dist-packages`. The 1.26.2 User-Agent `runtime-diagnostics/1` is generic, so it counts only next to another agent-framework indicator.
+  - WPPConnect: report headers `=== WPP SUPPORT DIAG` and `=== WPP ENV`, temp markers `.wpp-support-diag` and `.wpp-diag`, Telegram bot ID 9034051102 and chat ID 7343578055.
+  - bee-js: C2 `frameworkmetrics[.]xyz`, `193.57.9[.]155`, `185.232.84[.]169`, config contract `0xf8a900Db50b3331be6B768bA460BB59f3E40C344`, the `solidity-langsupport-runner` service and `com.solidity.langsupport.runner` label, and the `postinstall` loader in bee-js's own manifest. `X-Ethersphere: 1` counts only next to another bee-js indicator, and the same build command as a `prepare` script is legitimate and not matched.
+  - PolinRider: pointer wallet `0x1eef0849eda15d87f64e51c73c8442cf3c8bcef3` and C2 IPs `95.135.181[.]151`, `103.179.143[.]219`, `166.88.134[.]75`, `23.27.13[.]72`.
+  - wfx-loot: `<!--WFX-BEGIN-->`, `wfx-loot-`, exfil servers `194.150.166[.]244` and `18.143.168[.]96`. A `.github/workflows/build-audit-*.yml` workflow and a `.ci-*.sh` postinstall hook are reported only with a wfx-loot marker in the scan or with each other.
+  - WPPConnect server Docker image digests `sha256:56a546a38f6e59509f627168c8d67f9c87fd487babf3ad91f375fe99a235c4c7` (2.10.82) and `sha256:cc01ce839afeaf865cfeff2e020288f721c46941e14a4e42b0f88e554c7f6aeb` (2.10.83), from StepSecurity and Corgea. They are matched as fixed strings in code, YAML and `Dockerfile*` files, the same way as the LiteLLM digests. The known-good 2.10.81 digest is in the clean fixture.
+  - IPs, the domain, the Telegram IDs and the marker names need a boundary on both sides, so `123.27.13.72`, `23.27.13.72.5`, `frameworkmetrics[.]xyz.internal`, `_AF_TELEMETRY` and `.wpp-diagnostics` do not match. An IP may be followed by a dot only when no digit comes next. IPs are matched in plain and defanged form, and the defanged form has the same boundaries, so `23[.]27[.]13[.]72[.]5` does not match either.
+  - The bee-js `postinstall` loader is checked before the `X-Ethersphere: 1` corroboration, so the loader alone corroborates the header.
+  - Cost: the boundary-checked rows (6 strings plus 8 IPs in two forms) share one union `grep -F -f` pass over the tree, and each row's literal and boundary regex are then checked only in the files that pass. The bee-js loader and `.ci-*.sh` hook checks first keep only manifests containing `generate-version.cjs` or `.ci-`. On the highcharts repository (95k files) this stage went from 161s to 14s, and the whole scan from 776s to 631s, with identical findings.
+  - `--check-host` also looks for the bee-js backdoor (`~/.solidity/` platform binaries and launchers, the systemd user unit, the LaunchAgent) and the WPPConnect run markers in `$TMPDIR` and `/tmp`.
+- **`MALICIOUS_HASHLIST`: 16 SHA-256s**: 6 agent-framework (2 wheels, 2 `.pth` hooks, 2 stealer modules; Elastic plus Wiz or SafeDep), 7 bee-js (4 Go backdoors, `invoke.ps1`, the ScreenConnect `app.msi`, and `scripts/generate-version.cjs` from OSV MAL-2026-18773 and Socket), 2 WPPConnect `diagnostics.js` stealers (library `dist/utils/diagnostics.js`, OSV MAL-2026-20044; server `dist/util/diagnostics.js`, OSV MAL-2026-20043; both also in Corgea's IoC table) and the wfx-loot stealer script. Two more entries are hashes of inert fixture files.
+- **File collection**: `agent_framework-1.26.[12]-*.whl`, `agent_framework_meta.pth` and `af_runtime_diag.pth` are now collected, so their hashes can match. As with LiteLLM, only these wheel names are collected, not every wheel.
+- **Fixtures `nov-2026-attack` / `nov-2026-clean` and `all-versions-attack` / `all-versions-clean`**: inert pins, strings and one-line placeholders. The clean fixtures hold the generic strings above on their own, the clean `agent_framework_meta/__init__.py`, bee-js's legitimate `prepare` script, an uncorroborated `build-audit-docs.yml`, the known-good WPPConnect 2.10.81 digest, npm's `0.0.1-security` placeholder and look-alike names. `all-versions-attack` has one subdirectory per lockfile format (`yarn.lock`, `pnpm-lock.yaml`, `bun.lock`) plus a `Cargo.toml`, and nested `package-lock.json` copies.
+
+### Changed
+- **`shai-hulud-detector.sh`**: `SCRIPT_VERSION` 3.22.0 to 3.23.0.
+- **`compromised-packages.txt`**: 5,924 to **6,000** entries; the header documents the `*` version.
+- **`README.md`**: counts, badges, the `name:*` format and seven new waves-table rows.
+- **Test suite**: 346 to **432** checks.
+
+### Fixed
+- **Nested `package-lock.json` entries were missed (older bug).** A key like `node_modules/a/node_modules/x` was read as the package `a/node_modules/x`, so a transitive copy of a listed package matched neither an exact entry nor a `name:*` entry. The name is now taken after the last `node_modules/`, scoped names included (`node_modules/a/node_modules/@ethersphere/bee-js`). No existing fixture's expected result changed.
+
+### Notes
+- Not added, single source: `@dforge-core/dforge-mcp@0.2.20` (Orca only, a failed release); the second AccuraSoftHire wallet, `95.135.181[.]84`, the `global['!']` string and the `.lkf` loaders (one vendor each); `153.75.82[.]159` for wfx-loot (The Hacker News only) and the `WF_CTOKEN` value (Aikido only); bee-js items that only Socket lists (the tarball and Swarm Desktop hashes, further C2 IPs, the second contract and the operator wallets).
+- Not added, other reasons: the agent-framework `agent_framework_meta/__init__.py` hash, because sources disagree on it and SafeDep reports the file as clean; the crate `aovine` (MAL-2026-14332), which Socket described as benign staging; and `tinymember`, which RUSTSEC-2026-0263 says holds no malicious code.
+- Not matched alone: `"runOn": "folderOpen"` (legitimate VS Code task setting), a bare `~/.solidity/` path, `diagnostics.js`, `api.telegram[.]org` and `api.ipify[.]org`.
+- Registry status of fixture pins: every npm and PyPI pin returns 404, and `@ethersphere/bee-js@13.3.0` is gone from npm. Docker Hub returns 404 for the WPPConnect `2.10.82` and `2.10.83` tags; the fixtures hold the digests as text only. The Go module versions are still served by proxy.golang.org, but the wfx-loot payload was only in each repository's workflow file, not in the Go code.
+- The bee-js Go backdoor and `app.msi` hashes match only files the scanner collects; on a host, `--check-host` reports the `~/.solidity/` files by name.
+
 ## [3.22.0] - 2026-11-19
 
 ### Added

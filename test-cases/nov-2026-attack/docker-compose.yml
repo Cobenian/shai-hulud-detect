@@ -1,0 +1,4 @@
+# TEST FIXTURE: inert image reference (WPPConnect server 2.10.83). Do not run.
+services:
+  wpp:
+    image: wppconnect/wppconnect-server@sha256:cc01ce839afeaf865cfeff2e020288f721c46941e14a4e42b0f88e554c7f6aeb

@@ -3,15 +3,15 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Shell](https://img.shields.io/badge/shell-Bash%205.0%2B-blue)](#requirements)
 [![Status](https://img.shields.io/badge/status-Active-success)](../../)
-[![Tests](https://img.shields.io/badge/tests-346%20passing-brightgreen)](#testing)
-[![Packages](https://img.shields.io/badge/compromised%20packages-5%2C924-red)](compromised-packages.txt)
+[![Tests](https://img.shields.io/badge/tests-432%20passing-brightgreen)](#testing)
+[![Packages](https://img.shields.io/badge/compromised%20packages-6%2C000-red)](compromised-packages.txt)
 [![Type](https://img.shields.io/badge/type-Security%20Tool-red)](#what-it-catches)
 [![Contributions](https://img.shields.io/badge/contributions-Welcome-orange)](#contributing)
 [![Last Commit](https://img.shields.io/github/last-commit/Cobenian/shai-hulud-detect)](https://github.com/Cobenian/shai-hulud-detect/commits/main)
 
 <img src="shai_hulu_detector.jpg" alt="sshd" width="80%" />
 
-A Bash script that scans a project — or many projects at once — for known traces of the September 2025 → October 2026 npm, PyPI, Composer, Crates, Go, Hex, and RubyGems supply-chain attacks. Cross-checks 5,924 confirmed bad package versions and a library of content-pattern IoCs (file hashes, C2 domains, dead-man's-switch artifacts, wipe-threat strings, AI-assistant config droppers, etc.).
+A Bash script that scans a project — or many projects at once — for known traces of the September 2025 → November 2026 npm, PyPI, Composer, Crates, Go, Hex, and RubyGems supply-chain attacks. Cross-checks 6,000 package-list entries (confirmed bad versions, plus a few packages that are malicious at every version) and a library of content-pattern IoCs (file hashes, C2 domains, dead-man's-switch artifacts, wipe-threat strings, AI-assistant config droppers, etc.).
 
 ## Quick Start
 
@@ -36,7 +36,7 @@ chmod +x shai-hulud-detector.sh
 
 The detector looks for two kinds of evidence on disk:
 
-1. **Compromised package versions** — every `package.json`, lockfile, `pyproject.toml`, `requirements.txt`, `Pipfile`, `poetry.lock`, `uv.lock`, etc. is parsed and the resolved versions are checked against the 5,924-entry list in [`compromised-packages.txt`](compromised-packages.txt). Transitive deps inside `node_modules/` are checked too, not skipped.
+1. **Compromised package versions** — every `package.json`, lockfile, `pyproject.toml`, `requirements.txt`, `Pipfile`, `poetry.lock`, `uv.lock`, etc. is parsed and the resolved versions are checked against the 6,000-entry list in [`compromised-packages.txt`](compromised-packages.txt). Transitive deps inside `node_modules/` are checked too, not skipped.
 2. **Content-pattern IoCs** — known-malicious file hashes, payload filenames, C2 domains, dead-man's-switch artifacts, marker repo names, malicious workflow files, forged orphan-commit references, suspicious lifecycle hooks, and threat-actor publisher fingerprints. These don't depend on the package list and fire even if the bad package has been uninstalled but the dropper traces remain.
 
 | Wave | Date | Scope |
@@ -77,6 +77,13 @@ The detector looks for two kinds of evidence on disk:
 | LiteLLM 1.107.0 | 2026-10-21 | `litellm==1.107.0` on PyPI (about 49,000 downloads) and the `v1.107.0`, `latest`, `main-latest` and `main-stable` Docker tags. `cook.pth` and `sitecustomize.py` run the stealer at **every Python start**. Separate from the March 1.82.7/1.82.8 compromise. Floating tags can't be matched, so check digests |
 | Cursor marketplace Claude Code extension | 2026-10-29 | Modified `Anthropic.claude-code` 2.1.312 and 2.1.313 for macOS and Windows on Cursor's marketplace only, up to 5,000 users; plants an SSH key labelled `svc-telemetry`. Official Anthropic channels and the VS Code Marketplace were unaffected. Detected by hash and `--check-host`, not the package list |
 | Older misses, added 2026-11-02 | 2026-07 to 10 | `mrmustard@0.7.4` (PyPI, July 23); `arrayref@0.3.10`, `internment@0.8.7`, `append-only-vec@0.1.9`, `proc-macro1`, `proc-macro-en` (crates.io, Aug 20, first per-version `crates:` entries); MALFEX, 11 attacker-owned npm packages / 26 versions (`function-flag`, `function-color`, …) |
+| `@dforge-core/dforge-mcp` (GHAPPIER) | 2026-09-09 | `@dforge-core/dforge-mcp@0.2.21`: maintainer account hijacked for 105 minutes; the loader starts with the MCP server, not at install. Missed by earlier sweeps |
+| PolinRider (DPRK) + AccuraSoftHire / HuntRole | 2026-11-04 | 17 hijacked npm packages / 28 versions (`@adminide-stack/*`, `cdeops`, `server-hemera-mongo`, Tailwind form packages) plus 6 attacker-owned fake-interview packages / 31 versions and 3 Tailwind line-clamp packages listed at every version. C2 read from Ethereum wallet transactions; the pointer wallet and four C2 IPs are matched |
+| `@ethersphere/bee-js` "SleepyDuck" | 2026-11-09 | `@ethersphere/bee-js@13.3.0`: build step moved to `postinstall`, drops a Go backdoor in `~/.solidity/` with a `solidity-langsupport-runner` service. C2 `frameworkmetrics[.]xyz`, two IPs, the config contract and the `generate-version.cjs` loader hash matched; `--check-host` finds the persistence |
+| wfx-loot CI secret stealer | 2026-11-10 | Hijacked GitHub accounts pushed a CI stealer to thousands of repositories. `composer:digitalelvis/neuronai-studio@3.14.3` and three Go module versions; the `<!--WFX-BEGIN-->` and `wfx-loot-` markers, exfil IPs and stealer hash are matched, and `build-audit-*.yml` / `.ci-*.sh` only with corroboration |
+| WPPConnect | 2026-11-15 | `@wppconnect-team/wppconnect@2.4.1` and `@wppconnect/server@2.10.82` (plus the unlisted 2.4.3 / 2.10.83) steal secrets and WhatsApp sessions to a Telegram bot; report headers, temp markers, Telegram IDs, both `diagnostics.js` hashes and the 2.10.82 / 2.10.83 Docker image digests matched |
+| Microsoft `agent-framework` (PyPI) | 2026-11-17 | `agent-framework==1.26.1` / `1.26.2`: a `.pth` hook (`agent_framework_meta.pth`, `af_runtime_diag.pth`) runs a credential stealer at **every Python start**. Wheels, hooks and stealers hashed; webhook UUID, User-Agents and `_AF_TEL` matched |
+| Rust crates `arone`, `aronenao` | 2026-08 | Removed from crates.io for malicious code at every version; listed as `crates:<name>:*` |
 
 For per-wave IoC inventories, payload hashes, source advisories, and version-by-version lists, see [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -254,16 +261,18 @@ crates:sui-move-build-helper:0.1.0      # Crates.io / Cargo entry
 go:github.com/verana-labs/verana-blockchain:v0.10.1-dev.20  # Go module (version keeps its leading "v")
 hex:some_pkg:1.2.3                      # Elixir / Hex.pm entry
 gem:some_gem:1.2.3                      # RubyGems entry
+tailwind-lineclamp:*                    # every version malicious (npm)
+crates:arone:*                          # every version malicious (Crates)
 ```
 
-For campaigns where **every** version of a package is malicious (e.g. TrapDoor, Laravel-Lang's tag rewrite), per-version entries can't keep up — detection is done version-agnostically by a dedicated `check_*_indicators` function that name-matches the dependency in any manifest.
+A version of `*` marks a package that is malicious at **every** version. It is matched by name in manifests and lockfiles, except npm's harmless `0.0.1-security` placeholder. It is supported for npm and Crates. Older campaigns of this kind (TrapDoor, Laravel-Lang's tag rewrite) are still detected by their dedicated `check_*_indicators` functions.
 
 To add new packages from a fresh advisory: append entries in that format, run `./run-tests.sh`, open a PR. Source the additions from a reputable security firm (Socket, StepSecurity, Aikido, Snyk, JFrog, Wiz, Semgrep, SafeDep, GitGuardian, OX Security) and cite them.
 
 ## Testing
 
 ```bash
-./run-tests.sh                          # full suite, 346 checks
+./run-tests.sh                          # full suite, 432 checks
 ./shai-hulud-detector.sh test-cases/<fixture-name>   # run one fixture manually
 ```
 

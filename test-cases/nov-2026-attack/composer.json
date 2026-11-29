@@ -1,0 +1,7 @@
+{
+    "name": "test/nov-2026-attack",
+    "description": "TEST FIXTURE - inert version pin only. Do not composer install.",
+    "require": {
+        "digitalelvis/neuronai-studio": "3.14.3"
+    }
+}

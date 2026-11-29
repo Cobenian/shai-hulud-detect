@@ -1,0 +1,8 @@
+# TEST FIXTURE: inert version pin only.
+[package]
+name = "all-versions-cargo-test"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+aronenao = "0.1.0"
